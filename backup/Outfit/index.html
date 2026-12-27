@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wardrobe & Skin-Tone Matcher</title>
+<style>
+  :root { --bg: #f5f7fa; --txt: #1e2229; --card: rgba(255,255,255,0.85); --tint: transparent; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--txt); margin: 0; padding: 20px; transition: 0.3s; }
+  #tint { position: fixed; inset: 0; background: var(--tint); pointer-events: none; z-index: 100; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .panel { background: var(--card); padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 20px; display: grid; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .lbl { font-weight: 600; min-width: 90px; font-size: 14px; }
+  .list { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sw-box { position: relative; width: 30px; height: 30px; }
+  .sw-edit { width: 30px; height: 30px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #999; cursor: pointer; background: none; }
+  .sw-edit::-webkit-color-swatch-wrapper { padding: 0; }
+  .sw-edit::-webkit-color-swatch { border: none; border-radius: 50%; }
+  .sw-del { position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 11px; font-weight: bold; line-height: 14px; text-align: center; cursor: pointer; }
+  button { padding: 6px 12px; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+  button.active { background: #1e2229; color: #fff; border-color: #1e2229; }
+  input[type="color"].pick { width: 32px; height: 32px; border: none; background: none; cursor: pointer; }
+  .stats { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border-radius: 10px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06); cursor: pointer; }
+  .card.dim { opacity: 0.25; }
+  .av { width: 100px; height: 140px; display: flex; flex-direction: column; align-items: center; }
+  .head { width: 60px; height: 25px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); border-bottom: 2px solid rgba(0,0,0,0.25); }
+  .up { display: flex; width: 100px; height: 50px; }
+  .arm { width: 20px; height: 50px; display: flex; flex-direction: column; }
+  .slv { height: 35px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); }
+  .hnd { height: 15px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); border-top: none; }
+  .tor { width: 60px; height: 50px; box-sizing: border-box; border-top: 1px solid rgba(0,0,0,0.2); border-bottom: 1px solid rgba(0,0,0,0.2); }
+  .pnt { width: 60px; height: 35px; box-sizing: border-box; border-left: 1px solid rgba(0,0,0,0.2); border-right: 1px solid rgba(0,0,0,0.2); }
+  .sho { width: 60px; height: 15px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); }
+  .tag { margin-top: 8px; font-size: 11px; opacity: 0.75; }
+</style>
+</head>
+<body>
+<div id="tint"></div>
+<div class="wrap">
+  <h2>Wardrobe & Skin-Tone Matcher</h2>
+  <div class="panel">
+    <div class="row">
+      <span class="lbl">Skin Tone:</span>
+      <input type="color" class="pick" id="skinP" value="#a87951">
+      <span class="lbl" style="margin-left:16px">Shoe Color:</span>
+      <input type="color" class="pick" id="shoeP" value="#e5e7eb">
+    </div>
+    <div class="row">
+      <span class="lbl">Shirts (<span id="sCnt">0</span>):</span>
+      <div class="list" id="sList"></div>
+      <input type="color" class="pick" id="newS" value="#1b4d3e">
+      <button type="button" onclick="add('shirts','newS')">+ Add Shirt</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Pants (<span id="pCnt">0</span>):</span>
+      <div class="list" id="pList"></div>
+      <input type="color" class="pick" id="newP" value="#262626">
+      <button type="button" onclick="add('pants','newP')">+ Add Pant</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Lighting:</span>
+      <button type="button" class="lbtn active" onclick="light('day',this)">Daylight</button>
+      <button type="button" class="lbtn" onclick="light('in',this)">Warm Indoor</button>
+      <button type="button" class="lbtn" onclick="light('ngt',this)">Evening</button>
+    </div>
+  </div>
+  <div class="stats">
+    <span id="sum"></span>
+    <span style="font-size:12px;font-weight:400">Click circle to edit color • Click × to delete</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const st = {
+  skin: "#a87951",
+  shoe: "#e5e7eb",
+  shirts: ["#0b5e36", "#8b0000", "#1e3a8a", "#f3f4f6", "#d97706", "#374151", "#65a30d"],
+  pants: ["#262626", "#d6cfc7", "#1e293b"]
+};
+const el = (c, bg) => { const d = document.createElement("div"); d.className = c; if (bg) d.style.backgroundColor = bg; return d; };
+const arm = (s, k) => { const a = el("arm"); a.append(el("slv", s), el("hnd", k)); return a; };
+
+document.getElementById("skinP").oninput = e => { st.skin = e.target.value; drawGrid(); };
+document.getElementById("shoeP").oninput = e => { st.shoe = e.target.value; drawGrid(); };
+
+function add(cat, id) { st[cat].push(document.getElementById(id).value); drawAll(); }
+function del(cat, i) { if (st[cat].length > 1) { st[cat].splice(i, 1); drawAll(); } }
+
+function light(m, btn) {
+  document.querySelectorAll(".lbtn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const r = document.documentElement.style;
+  const themes = {
+    day: ["#f5f7fa", "#1e2229", "rgba(255,255,255,0.85)", "transparent"],
+    in: ["#faf3e0", "#2c251d", "rgba(255,250,240,0.85)", "rgba(255,210,120,0.08)"],
+    ngt: ["#181b20", "#f1f5f9", "rgba(38,43,52,0.85)", "rgba(15,23,42,0.12)"]
+  };
+  ["--bg", "--txt", "--card", "--tint"].forEach((k, i) => r.setProperty(k, themes[m][i]));
+}
+
+function drawSwatches() {
+  ["shirts", "pants"].forEach(cat => {
+    const list = document.getElementById(cat === "shirts" ? "sList" : "pList");
+    document.getElementById(cat === "shirts" ? "sCnt" : "pCnt").textContent = st[cat].length;
+    list.innerHTML = "";
+    st[cat].forEach((hex, idx) => {
+      const box = el("sw-box");
+      const inp = document.createElement("input");
+      inp.type = "color"; inp.className = "sw-edit"; inp.value = hex;
+      inp.oninput = e => { st[cat][idx] = e.target.value; drawGrid(); };
+      const x = el("sw-del"); x.textContent = "×";
+      x.onclick = () => del(cat, idx);
+      box.append(inp, x);
+      list.appendChild(box);
+    });
+  });
+}
+
+function drawGrid() {
+  const tot = st.shirts.length * st.pants.length;
+  document.getElementById("sum").textContent = `${st.shirts.length} Shirts × ${st.pants.length} Pants = ${tot} Outfits`;
+  const g = document.getElementById("grid");
+  g.innerHTML = "";
+  st.shirts.forEach((sc, si) => {
+    st.pants.forEach((pc, pi) => {
+      const c = el("card");
+      c.onclick = () => c.classList.toggle("dim");
+      const av = el("av");
+      const up = el("up");
+      up.append(arm(sc, st.skin), el("tor", sc), arm(sc, st.skin));
+      av.append(el("head", st.skin), up, el("pnt", pc), el("sho", st.shoe));
+      const t = el("tag");
+      t.textContent = `Shirt #${si + 1} + Pant #${pi + 1}`;
+      c.append(av, t);
+      g.appendChild(c);
+    });
+  });
+}
+
+function drawAll() { drawSwatches(); drawGrid(); }
+drawAll();
+</script>
+</body>
+</html>

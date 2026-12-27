@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wardrobe & Skin-Tone Matcher</title>
+<style>
+  :root { --bg: #f5f7fa; --txt: #1e2229; --card: rgba(255,255,255,0.85); --tint: transparent; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--txt); margin: 0; padding: 20px; transition: 0.3s; }
+  #tint { position: fixed; inset: 0; background: var(--tint); pointer-events: none; z-index: 100; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  .favs { flex: 0 0 240px; background: var(--card); border-radius: 12px; padding: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
+  .favs h3 { margin: 0 0 10px; font-size: 15px; }
+  .fav-empty { font-size: 12px; opacity: 0.75; margin: 0; }
+  .fav-item { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(128,128,128,0.25); }
+  .fav-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .av-wrap { width: 60px; height: 84px; overflow: hidden; flex: 0 0 60px; }
+  .av-wrap .av { transform: scale(0.6); transform-origin: top left; }
+  .fav-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .fav-name { font-size: 11px; line-height: 1.3; }
+  .fav-remove { font-size: 11px; padding: 2px 8px; }
+  @media (max-width: 760px) {
+    .layout { flex-direction: column; }
+    .favs { position: static; width: 100%; max-height: none; }
+  }
+  .panel { background: var(--card); padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 20px; display: grid; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .lbl { font-weight: 600; min-width: 90px; font-size: 14px; }
+  .list { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start; }
+  .sw-box { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sw-color { position: relative; width: 30px; height: 30px; }
+  .sw-edit { width: 30px; height: 30px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #999; cursor: pointer; background: none; }
+  .sw-edit::-webkit-color-swatch-wrapper { padding: 0; }
+  .sw-edit::-webkit-color-swatch { border: none; border-radius: 50%; }
+  .sw-del { position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 11px; font-weight: bold; line-height: 14px; text-align: center; cursor: pointer; }
+  .sw-pat { position: absolute; bottom: -7px; right: -7px; width: 18px; height: 18px; padding: 0; border-radius: 4px; border: 1px dashed #888; background: #fff center/cover no-repeat; font-size: 12px; line-height: 14px; color: #555; display: flex; align-items: center; justify-content: center; }
+  .sw-pat.has { border: 1px solid #fff; box-shadow: 0 0 0 1px #999; }
+  .sw-clr { position: absolute; bottom: -7px; left: -7px; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: none; background: #6b7280; color: #fff; font-size: 11px; line-height: 14px; display: flex; align-items: center; justify-content: center; }
+  .hex { width: 64px; box-sizing: border-box; font-size: 11px; font-family: ui-monospace, Consolas, monospace; padding: 2px 4px; border: 1px solid #bbb; border-radius: 4px; text-align: center; background: #fff; color: #111; }
+  button { padding: 6px 12px; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+  button.active { background: #1e2229; color: #fff; border-color: #1e2229; }
+  input[type="color"].pick { width: 32px; height: 32px; border: none; background: none; cursor: pointer; }
+  .msg { display: none; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 16px; }
+  .msg.show { display: block; }
+  .stats { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; justify-content: space-between; }
+  .stats-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sortbtn { font-size: 12px; font-weight: 400; }
+  .hint { font-size: 12px; font-weight: 400; opacity: 0.8; }
+  .hint-col { display: flex; flex-direction: column; gap: 2px; }
+  .row[hidden] { display: none; }
+  .modebar { display: grid; gap: 10px; background: var(--card); padding: 12px 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; }
+  .card { position: relative; background: var(--card); border-radius: 10px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06); cursor: pointer; perspective: 600px; }
+  .card.dim { opacity: 0.25; }
+  .fav-btn { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid #f59e0b; background: #fff; color: #b45309; font-size: 15px; font-weight: 700; line-height: 20px; display: flex; align-items: center; justify-content: center; }
+  .fav-btn.on { background: #f59e0b; color: #fff; }
+  .av { width: 100px; height: 140px; display: flex; flex-direction: column; align-items: center; transition: transform 0.25s ease; }
+  .av svg { width: 100%; height: 100%; display: block; }
+  .card:hover .av.svg { transform: rotateY(-16deg) rotateX(4deg) scale(1.05); }
+  .head { width: 60px; height: 25px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); border-bottom: 2px solid rgba(0,0,0,0.25); }
+  .up { display: flex; width: 100px; height: 50px; }
+  .arm { width: 20px; height: 50px; display: flex; flex-direction: column; }
+  .slv { height: 35px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); background-size: cover; background-position: center; }
+  .hnd { height: 15px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); border-top: none; }
+  .tor { width: 60px; height: 50px; box-sizing: border-box; border-top: 1px solid rgba(0,0,0,0.2); border-bottom: 1px solid rgba(0,0,0,0.2); background-size: cover; background-position: center; }
+  .pnt { width: 60px; height: 35px; box-sizing: border-box; border-left: 1px solid rgba(0,0,0,0.2); border-right: 1px solid rgba(0,0,0,0.2); background-size: cover; background-position: center; }
+  .sho { width: 60px; height: 15px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.2); background-size: cover; background-position: center; }
+  .tag { margin-top: 8px; font-size: 11px; opacity: 0.75; text-align: center; }
+  .score { margin-top: 6px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e5e7eb; color: #374151; }
+  .score.s-high { background: #dcfce7; color: #166534; }
+  .score.s-mid { background: #fef3c7; color: #92400e; }
+  .score.s-low { background: #fee2e2; color: #991b1b; }
+</style>
+</head>
+<body>
+<div id="tint"></div>
+<div class="wrap">
+  <h2>Wardrobe & Skin-Tone Matcher</h2>
+  <div class="layout">
+    <div class="main">
+      <div class="panel">
+        <div class="row">
+          <span class="lbl">Skin Tone:</span>
+          <input type="color" class="pick" id="skinP" value="#a87951">
+          <input type="text" class="hex" id="skinHex" value="#a87951" maxlength="7" spellcheck="false" aria-label="Skin tone hex color">
+        </div>
+        <div class="row">
+          <span class="lbl">Shirts (<span id="sCnt">0</span>):</span>
+          <div class="list" id="sList"></div>
+          <input type="color" class="pick" id="newS" value="#1b4d3e">
+          <input type="text" class="hex" id="newSHex" value="#1b4d3e" maxlength="7" spellcheck="false" aria-label="New shirt hex color">
+          <button type="button" onclick="add('shirts','newS')">+ Add Shirt</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Pants (<span id="pCnt">0</span>):</span>
+          <div class="list" id="pList"></div>
+          <input type="color" class="pick" id="newP" value="#262626">
+          <input type="text" class="hex" id="newPHex" value="#262626" maxlength="7" spellcheck="false" aria-label="New pant hex color">
+          <button type="button" onclick="add('pants','newP')">+ Add Pant</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Shoes (<span id="hCnt">0</span>):</span>
+          <div class="list" id="hList"></div>
+          <input type="color" class="pick" id="newH" value="#e5e7eb">
+          <input type="text" class="hex" id="newHHex" value="#e5e7eb" maxlength="7" spellcheck="false" aria-label="New shoe hex color">
+          <button type="button" onclick="add('shoes','newH')">+ Add Shoe</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Caps (<span id="cCnt">0</span>):</span>
+          <div class="list" id="cList"></div>
+          <input type="color" class="pick" id="newC" value="#1f2937">
+          <input type="text" class="hex" id="newCHex" value="#1f2937" maxlength="7" spellcheck="false" aria-label="New cap hex color">
+          <button type="button" onclick="add('caps','newC')">+ Add Cap</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Lighting:</span>
+          <button type="button" class="lbtn" data-light="day">Daylight</button>
+          <button type="button" class="lbtn" data-light="in">Warm Indoor</button>
+          <button type="button" class="lbtn" data-light="ngt">Evening</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Style:</span>
+          <button type="button" class="abtn" data-av="plain">Plain</button>
+          <button type="button" class="abtn active" data-av="avatar">Avatar</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Backup:</span>
+          <button type="button" id="exportBtn">Export backup</button>
+          <button type="button" id="importBtn">Import backup</button>
+        </div>
+      </div>
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+      <div class="modebar">
+        <div class="row">
+          <span class="lbl">Match mode:</span>
+          <button type="button" class="mbtn active" data-mode="basic">Basic color match</button>
+          <button type="button" class="mbtn" data-mode="advanced">Advanced</button>
+        </div>
+        <div class="row" id="utRow" hidden>
+          <span class="lbl">Undertone:</span>
+          <button type="button" class="ubtn" data-ut="warm">Warm</button>
+          <button type="button" class="ubtn" data-ut="cool">Cool</button>
+          <button type="button" class="ubtn active" data-ut="neutral">Neutral</button>
+        </div>
+      </div>
+      <div class="stats">
+        <span class="stats-left">
+          <span id="sum"></span>
+          <button type="button" id="sortBtn" class="sortbtn"></button>
+        </span>
+        <span class="hint-col">
+          <span class="hint" id="hint"></span>
+          <span class="hint">Click + on a card to save a favorite • Click circle or type hex to edit color • + adds a pattern • × deletes</span>
+        </span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <aside class="favs" aria-label="Favorite outfits">
+      <h3>Favorites (<span id="favCnt">0</span>)</h3>
+      <p class="fav-empty" id="favEmpty">Click + on an outfit card to save it here.</p>
+      <div id="favList"></div>
+    </aside>
+  </div>
+</div>
+<input type="file" id="patFile" accept="image/*" hidden>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script>
+const STORAGE_KEY = "wardrobe-state-v1";
+const item = color => ({ color, pattern: null });
+const isHex = s => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s);
+const CATS = {
+  shirts: { list: "sList", count: "sCnt", name: "shirt" },
+  pants: { list: "pList", count: "pCnt", name: "pant" },
+  shoes: { list: "hList", count: "hCnt", name: "shoe" },
+  caps: { list: "cList", count: "cCnt", name: "cap" }
+};
+const st = {
+  skin: "#a87951",
+  shirts: ["#0b5e36", "#8b0000", "#1e3a8a", "#f3f4f6", "#d97706", "#374151", "#65a30d"].map(item),
+  pants: ["#262626", "#d6cfc7", "#1e293b"].map(item),
+  shoes: ["#e5e7eb"].map(item),
+  caps: ["#1f2937", "#d6cfc7", "#1e3a8a"].map(item),
+  light: "day",
+  sort: false,
+  mode: "basic",
+  undertone: "neutral",
+  avatar: true
+};
+let dim = new Set(); // keys are "shirtIndex:pantIndex:shoeIndex"
+let fav = new Set(); // same key format as dim
+
+function cleanPattern(p) {
+  return typeof p === "string" && p.startsWith("data:image/") ? p : null;
+}
+
+function cleanKeys(arr, nShirts, nPants, nShoes, nCaps) {
+  if (!Array.isArray(arr)) return null;
+  return new Set(arr.filter(k => typeof k === "string").map(k => {
+    const p = k.split(":");
+    while (p.length < 4) p.push("0"); // old keys had fewer parts
+    if (p.length !== 4 || !p.every(x => /^\d+$/.test(x))) return null;
+    const [a, b, c, d] = p.map(Number);
+    if (a >= nShirts || b >= nPants || c >= nShoes || d >= nCaps) return null;
+    return p.join(":");
+  }).filter(Boolean));
+}
+
+function parseList(arr) {
+  if (!Array.isArray(arr)) return null;
+  const list = arr.map(x => {
+    if (typeof x === "string") return isHex(x) ? item(x) : null;
+    if (x && isHex(x.color)) return { color: x.color, pattern: cleanPattern(x.pattern) };
+    return null;
+  }).filter(Boolean);
+  return list.length ? list : null;
+}
+
+// Load a state object into the app. Returns false if the data is not a backup.
+function applyState(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return false;
+  if (!("shirts" in d || "pants" in d || "shoes" in d || "shoe" in d || "caps" in d || "skin" in d)) return false;
+  const next = {
+    skin: isHex(d.skin) ? d.skin : st.skin,
+    shirts: parseList(d.shirts) || st.shirts,
+    pants: parseList(d.pants) || st.pants,
+    shoes: parseList(d.shoes) || (!Array.isArray(d.shoes) && isHex(d.shoe) ? [item(d.shoe)] : st.shoes),
+    caps: parseList(d.caps) || st.caps,
+    light: (d.light === "day" || d.light === "in" || d.light === "ngt") ? d.light : st.light,
+    sort: typeof d.sort === "boolean" ? d.sort : st.sort,
+    mode: d.mode === "advanced" ? "advanced" : d.mode === "basic" ? "basic" : st.mode,
+    undertone: (d.undertone === "warm" || d.undertone === "cool" || d.undertone === "neutral") ? d.undertone : st.undertone,
+    avatar: typeof d.avatar === "boolean" ? d.avatar : st.avatar
+  };
+  Object.assign(st, next);
+  dim = cleanKeys(d.dim, st.shirts.length, st.pants.length, st.shoes.length, st.caps.length) || new Set();
+  fav = cleanKeys(d.fav, st.shirts.length, st.pants.length, st.shoes.length, st.caps.length) || new Set();
+  return true;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    applyState(JSON.parse(raw));
+  } catch (e) {
+    // Ignore bad data and use defaults.
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...st, dim: [...dim], fav: [...fav] }));
+    return true;
+  } catch (e) {
+    // Storage may be full or blocked.
+    return false;
+  }
+}
+
+const el = (c, bg) => { const d = document.createElement("div"); d.className = c; if (bg) d.style.backgroundColor = bg; return d; };
+const elP = (c, it) => {
+  const d = el(c, it.color);
+  if (it.pattern) d.style.backgroundImage = `url("${it.pattern}")`;
+  return d;
+};
+const arm = (shirt, skin) => { const a = el("arm"); a.append(elP("slv", shirt), el("hnd", skin)); return a; };
+
+let avUid = 0;
+function avatarSvg(shirt, pant, shoe, cap) {
+  const id = "av" + (++avUid);
+  const defs = [];
+  const grads = ["a", "b", "c", "d", "e", "e2"].map(cid =>
+    `<linearGradient id="${id}-${cid}" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="#fff" stop-opacity="0.32"/>` +
+    `<stop offset="0.5" stop-color="#fff" stop-opacity="0"/>` +
+    `<stop offset="1" stop-color="#000" stop-opacity="0.28"/>` +
+    `</linearGradient>`);
+  defs.push(`<radialGradient id="${id}-sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`);
+  const paint = (it, cid, shapes) => {
+    let base = `<g fill="${it.color}">${shapes}</g>`;
+    if (it.pattern) {
+      const pid = `${id}-p${cid}`;
+      defs.push(`<pattern id="${pid}" patternUnits="userSpaceOnUse" width="12" height="12"><image href="${it.pattern}" width="12" height="12" preserveAspectRatio="xMidYMid slice"/></pattern>`);
+      base = `<g fill="url(#${pid})">${shapes}</g>`;
+    }
+    return base + `<g fill="url(#${id}-${cid})">${shapes}</g>`;
+  };
+  const shirtShapes = `<rect x="36" y="62" width="48" height="38" rx="14"/><rect x="24" y="66" width="16" height="30" rx="8"/><rect x="80" y="66" width="16" height="30" rx="8"/>`;
+  const pantShapes = `<rect x="41" y="94" width="38" height="40" rx="10"/>`;
+  const shoeShapes = `<rect x="37" y="130" width="22" height="14" rx="7"/><rect x="61" y="130" width="22" height="14" rx="7"/>`;
+  const skinShapes = `<rect x="51" y="52" width="18" height="14" rx="5"/><circle cx="32" cy="98" r="7"/><circle cx="88" cy="98" r="7"/><circle cx="40" cy="42" r="5"/><circle cx="80" cy="42" r="5"/><rect x="41" y="18" width="38" height="42" rx="18"/>`;
+  const capDome = `<path d="M41 31 C41 14 48 8 60 8 C72 8 79 14 79 31 Z"/>`;
+  const capBrim = `<path d="M28 30 Q60 21 92 30 Q94 33 91 36 Q60 28 29 36 Q26 33 28 30 Z"/>`;
+  const body =
+    `<ellipse cx="60" cy="147" rx="34" ry="8" fill="url(#${id}-sh)"/>` +
+    paint(shoe, "d", shoeShapes) +
+    paint(pant, "c", pantShapes) +
+    paint(shirt, "a", shirtShapes) +
+    paint({ color: st.skin, pattern: null }, "b", skinShapes) +
+    paint(cap, "e", capDome) +
+    paint(cap, "e2", capBrim) +
+    `<g fill="rgba(0,0,0,0.16)">${capBrim}</g>` +
+    `<g fill="rgba(0,0,0,0.55)"><ellipse cx="52" cy="40" rx="2.4" ry="3"/><ellipse cx="68" cy="40" rx="2.4" ry="3"/></g>` +
+    `<path d="M55 49 Q60 53 65 49" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Outfit avatar">` +
+    `<defs>${grads.join("")}${defs.join("")}</defs>${body}</svg>`;
+}
+
+function buildAvatar(shirt, pant, shoe, cap) {
+  const av = el("av");
+  if (st.avatar) {
+    av.classList.add("svg");
+    av.innerHTML = avatarSvg(shirt, pant, shoe, cap);
+    return av;
+  }
+  const up = el("up");
+  up.append(arm(shirt, st.skin), elP("tor", shirt), arm(shirt, st.skin));
+  av.append(el("head", st.skin), up, elP("pnt", pant), elP("sho", shoe));
+  return av;
+}
+
+// Color contrast against skin tone and between pieces.
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function contrast(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+function contrastScore(a, b) {
+  const r = contrast(a, b);
+  if (r <= 1.2) return 0;
+  if (r >= 3.0) return 100;
+  return Math.round(((r - 1.2) / 1.8) * 100);
+}
+function matchScore(shirt, pant, shoe, skin) {
+  return Math.round(
+    0.45 * contrastScore(shirt, skin) +
+    0.35 * contrastScore(shirt, pant) +
+    0.20 * contrastScore(shoe, pant)
+  );
+}
+function scoreClass(n) {
+  return n >= 70 ? "s-high" : n >= 40 ? "s-mid" : "s-low";
+}
+
+// Basic match: contrast only.
+// Advanced match: adds undertone, hue, saturation and shoe rules.
+function hexHsl(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return { h, s: s * 100, l: l * 100 };
+}
+function isNeutral(c) {
+  return c.s < 18 || c.l < 12 || c.l > 92;
+}
+function undertoneOf(c) {
+  if (isNeutral(c)) return "neutral";
+  return (c.h <= 75 || c.h >= 330) ? "warm" : "cool";
+}
+function hueGap(a, b) {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+function undertoneFit(shirt, want) {
+  const u = undertoneOf(shirt);
+  if (u === "neutral") return 90;
+  if (want === "neutral") return 85;
+  return u === want ? 100 : 45;
+}
+function hueHarmony(a, b) {
+  const na = isNeutral(a), nb = isNeutral(b);
+  if (na && nb) return 90;
+  if (na || nb) return 80;
+  const d = hueGap(a.h, b.h);
+  const x = Math.min(d, 180 - d);
+  return Math.round(x <= 45 ? 100 - x * 0.4 : 82 - (x - 45) * 0.6);
+}
+function satBalance(a, b) {
+  if (isNeutral(a) || isNeutral(b)) return 80;
+  return Math.round(100 - Math.min(Math.abs(a.s - b.s), 100) * 0.6);
+}
+function shoeFit(shoe, shirt, pant) {
+  if (isNeutral(shoe)) return 90;
+  if (!isNeutral(pant) && hueGap(shoe.h, pant.h) <= 40) return 100;
+  if (!isNeutral(shirt) && hueGap(shoe.h, shirt.h) <= 40) return 85;
+  if (shoe.l < 35) return 75;
+  return 55;
+}
+function advancedScore(shirtHex, pantHex, shoeHex, skinHex) {
+  const shirt = hexHsl(shirtHex), pant = hexHsl(pantHex), shoe = hexHsl(shoeHex);
+  const want = st.undertone;
+  return Math.round(
+    0.25 * contrastScore(shirtHex, skinHex) +
+    0.25 * undertoneFit(shirt, want) +
+    0.20 * hueHarmony(shirt, pant) +
+    0.15 * satBalance(shirt, pant) +
+    0.15 * shoeFit(shoe, shirt, pant)
+  );
+}
+function outfitScore(shirtHex, pantHex, shoeHex, skinHex) {
+  return st.mode === "advanced"
+    ? advancedScore(shirtHex, pantHex, shoeHex, skinHex)
+    : matchScore(shirtHex, pantHex, shoeHex, skinHex);
+}
+
+// Accept "#1b4d3e", "1b4d3e", "#abc" and return "#rrggbb", or null if invalid.
+function parseHexInput(text) {
+  let s = String(text).trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(s)) s = s.split("").map(c => c + c).join("");
+  return /^[0-9a-f]{6}$/i.test(s) ? "#" + s.toLowerCase() : null;
+}
+
+document.getElementById("skinP").oninput = e => {
+  st.skin = e.target.value;
+  document.getElementById("skinHex").value = st.skin;
+  saveState();
+  drawGrid();
+};
+document.getElementById("skinHex").onchange = e => {
+  const v = parseHexInput(e.target.value);
+  if (!v) { showMsg("Use a hex color like #a87951."); e.target.value = st.skin; return; }
+  e.target.value = v;
+  document.getElementById("skinP").value = v;
+  if (v === st.skin) return;
+  st.skin = v;
+  saveState();
+  drawGrid();
+};
+
+function linkNewHex(pickId, hexId) {
+  const p = document.getElementById(pickId);
+  const h = document.getElementById(hexId);
+  p.oninput = () => { h.value = p.value; };
+  h.onchange = () => {
+    const v = parseHexInput(h.value);
+    if (!v) { showMsg("Use a hex color like #1b4d3e."); h.value = p.value; return; }
+    p.value = v;
+    h.value = v;
+  };
+}
+
+let msgTimer;
+function showMsg(text) {
+  const m = document.getElementById("msg");
+  m.textContent = text;
+  m.classList.add("show");
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => m.classList.remove("show"), 3500);
+}
+
+function add(cat, id) { st[cat].push(item(document.getElementById(id).value)); saveState(); drawAll(); }
+
+function del(cat, i) {
+  if (st[cat].length <= 1) {
+    showMsg(`Cannot delete the last ${CATS[cat].name}. Keep at least one.`);
+    return;
+  }
+  st[cat].splice(i, 1);
+  shiftIndexKeys(cat, i);
+  saveState();
+  drawAll();
+}
+
+function shiftSet(set, axis, removed) {
+  const next = new Set();
+  set.forEach(k => {
+    const p = k.split(":").map(Number);
+    if (p[axis] === removed) return;
+    if (p[axis] > removed) p[axis] -= 1;
+    next.add(p.join(":"));
+  });
+  return next;
+}
+
+function shiftIndexKeys(cat, removed) {
+  const axis = cat === "shirts" ? 0 : cat === "pants" ? 1 : cat === "shoes" ? 2 : 3;
+  dim = shiftSet(dim, axis, removed);
+  fav = shiftSet(fav, axis, removed);
+}
+
+function toggleFav(key) {
+  if (fav.has(key)) fav.delete(key);
+  else fav.add(key);
+  saveState();
+  drawGrid();
+}
+
+const patFile = document.getElementById("patFile");
+let patTarget = null;
+
+function pickPattern(cat, idx) {
+  patTarget = { cat, idx };
+  patFile.value = "";
+  patFile.click();
+}
+
+function clearPattern(cat, idx) {
+  if (!st[cat][idx].pattern) return;
+  st[cat][idx].pattern = null;
+  saveState();
+  drawAll();
+}
+
+patFile.onchange = () => {
+  const f = patFile.files && patFile.files[0];
+  if (!f || !patTarget) return;
+  const { cat, idx } = patTarget;
+  patTarget = null;
+  if (!f.type.startsWith("image/")) { showMsg("Please choose an image file."); return; }
+  const reader = new FileReader();
+  reader.onerror = () => showMsg("That file could not be read.");
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => showMsg("That image could not be loaded.");
+    img.onload = () => {
+      // Shrink the image to keep browser storage small.
+      const max = 128;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      let url;
+      try { url = c.toDataURL("image/png"); } catch (e) { url = reader.result; }
+      if (!st[cat][idx]) return;
+      st[cat][idx].pattern = cleanPattern(url);
+      if (!saveState()) showMsg("Not enough browser storage for this pattern. Try a smaller image.");
+      if (!st[cat][idx].pattern) showMsg("That image could not be used.");
+      drawAll();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+};
+
+// Backup: export and import the full state as a JSON file.
+document.getElementById("exportBtn").onclick = () => {
+  const data = JSON.stringify({ ...st, dim: [...dim], fav: [...fav] }, null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `wardrobe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showMsg("Backup file saved.");
+};
+
+const importFile = document.getElementById("importFile");
+document.getElementById("importBtn").onclick = () => {
+  importFile.value = "";
+  importFile.click();
+};
+importFile.onchange = () => {
+  const f = importFile.files && importFile.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onerror = () => showMsg("That file could not be read.");
+  reader.onload = () => {
+    let d;
+    try { d = JSON.parse(reader.result); } catch (e) { showMsg("That file is not a wardrobe backup."); return; }
+    if (!applyState(d)) { showMsg("That file is not a wardrobe backup."); return; }
+    if (!saveState()) showMsg("Backup loaded, but browser storage is full. Remove some patterns or import a smaller backup.");
+    else showMsg("Backup loaded.");
+    syncUI();
+  };
+  reader.readAsText(f);
+};
+
+const themes = {
+  day: ["#f5f7fa", "#1e2229", "rgba(255,255,255,0.85)", "transparent"],
+  in: ["#faf3e0", "#2c251d", "rgba(255,250,240,0.85)", "rgba(255,210,120,0.08)"],
+  ngt: ["#181b20", "#f1f5f9", "rgba(38,43,52,0.85)", "rgba(15,23,42,0.12)"]
+};
+
+function applyLight(m) {
+  const r = document.documentElement.style;
+  ["--bg", "--txt", "--card", "--tint"].forEach((k, i) => r.setProperty(k, themes[m][i]));
+  document.querySelectorAll(".lbtn").forEach(b => b.classList.toggle("active", b.dataset.light === m));
+}
+
+function applyAvatarUI() {
+  document.querySelectorAll(".abtn").forEach(b => b.classList.toggle("active", (b.dataset.av === "avatar") === !!st.avatar));
+}
+document.querySelectorAll(".abtn").forEach(b => {
+  b.onclick = () => { st.avatar = b.dataset.av === "avatar"; applyAvatarUI(); saveState(); drawGrid(); };
+});
+
+document.querySelectorAll(".lbtn").forEach(b => {
+  b.onclick = () => { st.light = b.dataset.light; applyLight(st.light); saveState(); };
+});
+
+const sortBtn = document.getElementById("sortBtn");
+function updateSortBtn() {
+  sortBtn.textContent = st.sort ? "Sort: Best match first" : "Sort: Default order";
+  sortBtn.classList.toggle("active", st.sort);
+}
+sortBtn.onclick = () => { st.sort = !st.sort; updateSortBtn(); saveState(); drawGrid(); };
+
+const hintEl = document.getElementById("hint");
+const utRow = document.getElementById("utRow");
+function updateModeUI() {
+  document.querySelectorAll(".mbtn").forEach(b => b.classList.toggle("active", b.dataset.mode === st.mode));
+  document.querySelectorAll(".ubtn").forEach(b => b.classList.toggle("active", b.dataset.ut === st.undertone));
+  utRow.hidden = st.mode !== "advanced";
+  hintEl.textContent = st.mode === "advanced"
+    ? "Advanced score = skin contrast + undertone fit + hue harmony + saturation balance + shoe rule"
+    : "Basic score = contrast with skin tone + contrast between pieces";
+}
+document.querySelectorAll(".mbtn").forEach(b => {
+  b.onclick = () => { st.mode = b.dataset.mode === "advanced" ? "advanced" : "basic"; updateModeUI(); saveState(); drawGrid(); };
+});
+document.querySelectorAll(".ubtn").forEach(b => {
+  b.onclick = () => { st.undertone = b.dataset.ut; updateModeUI(); saveState(); drawGrid(); };
+});
+
+function drawSwatches() {
+  Object.entries(CATS).forEach(([cat, cfg]) => {
+    const list = document.getElementById(cfg.list);
+    document.getElementById(cfg.count).textContent = st[cat].length;
+    list.innerHTML = "";
+    st[cat].forEach((it, idx) => {
+      const box = el("sw-box");
+      const col = el("sw-color");
+
+      const inp = document.createElement("input");
+      inp.type = "color"; inp.className = "sw-edit"; inp.value = it.color;
+
+      const pat = document.createElement("button");
+      pat.type = "button";
+      pat.className = "sw-pat" + (it.pattern ? " has" : "");
+      pat.title = it.pattern ? "Change pattern" : "Add pattern";
+      if (it.pattern) pat.style.backgroundImage = `url("${it.pattern}")`;
+      else pat.textContent = "+";
+      pat.onclick = e => { e.stopPropagation(); pickPattern(cat, idx); };
+
+      const x = el("sw-del"); x.textContent = "×"; x.title = "Delete";
+      x.onclick = () => del(cat, idx);
+
+      col.append(inp, pat, x);
+
+      if (it.pattern) {
+        const clr = document.createElement("button");
+        clr.type = "button"; clr.className = "sw-clr"; clr.textContent = "×"; clr.title = "Remove pattern";
+        clr.onclick = e => { e.stopPropagation(); clearPattern(cat, idx); };
+        col.append(clr);
+      }
+
+      const hex = document.createElement("input");
+      hex.type = "text"; hex.className = "hex"; hex.value = it.color;
+      hex.maxLength = 7; hex.spellcheck = false;
+      hex.setAttribute("aria-label", `${cfg.name} hex color`);
+      inp.oninput = e => {
+        st[cat][idx].color = e.target.value;
+        hex.value = e.target.value;
+        saveState();
+        drawGrid();
+      };
+      hex.onchange = () => {
+        const v = parseHexInput(hex.value);
+        if (!v) { showMsg("Use a hex color like #1b4d3e."); hex.value = st[cat][idx].color; return; }
+        hex.value = v;
+        if (v === st[cat][idx].color) return;
+        st[cat][idx].color = v;
+        inp.value = v;
+        saveState();
+        drawGrid();
+      };
+
+      box.append(col, hex);
+      list.appendChild(box);
+    });
+  });
+}
+
+function makeScore(score) {
+  const sc = el("span");
+  sc.className = "score " + scoreClass(score);
+  sc.textContent = `Match ${score}`;
+  sc.title = `Match score: ${score} of 100. ` + (st.mode === "advanced"
+    ? "Advanced: skin contrast, undertone fit, hue harmony, saturation balance and shoe rule."
+    : "Basic: contrast with your skin tone and between the pieces.");
+  return sc;
+}
+
+function drawFavs() {
+  const list = document.getElementById("favList");
+  document.getElementById("favCnt").textContent = fav.size;
+  document.getElementById("favEmpty").hidden = fav.size > 0;
+  list.innerHTML = "";
+  fav.forEach(key => {
+    const [si, pi, hi, ci] = key.split(":").map(Number);
+    const shirt = st.shirts[si], pant = st.pants[pi], shoe = st.shoes[hi], cap = st.caps[ci];
+    if (!shirt || !pant || !shoe || !cap) return;
+    const score = outfitScore(shirt.color, pant.color, shoe.color, st.skin);
+    const row = el("fav-item");
+    const wrap = el("av-wrap");
+    wrap.append(buildAvatar(shirt, pant, shoe, cap));
+    const meta = el("fav-meta");
+    const name = el("fav-name");
+    name.textContent = `Shirt #${si + 1} + Pant #${pi + 1} + Shoe #${hi + 1} + Cap #${ci + 1}`;
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.className = "fav-remove"; rm.textContent = "Remove"; rm.title = "Remove from favorites";
+    rm.onclick = () => toggleFav(key);
+    meta.append(name, makeScore(score), rm);
+    row.append(wrap, meta);
+    list.appendChild(row);
+  });
+}
+
+function drawGrid() {
+  const nShoes = st.shoes.length, nCaps = st.caps.length;
+  const tot = st.shirts.length * st.pants.length * nShoes * nCaps;
+  document.getElementById("sum").textContent =
+    `${st.shirts.length} Shirts × ${st.pants.length} Pants × ${nShoes} ${nShoes === 1 ? "Shoe" : "Shoes"} × ${nCaps} ${nCaps === 1 ? "Cap" : "Caps"} = ${tot} Outfits`;
+
+  const cards = [];
+  st.shirts.forEach((shirt, si) => {
+    st.pants.forEach((pant, pi) => {
+      st.shoes.forEach((shoe, hi) => {
+        st.caps.forEach((cap, ci) => {
+        cards.push({
+          si, pi, hi, ci, shirt, pant, shoe, cap,
+          key: `${si}:${pi}:${hi}:${ci}`,
+          score: outfitScore(shirt.color, pant.color, shoe.color, st.skin)
+        });
+        });
+      });
+    });
+  });
+  if (st.sort) cards.sort((a, b) => b.score - a.score);
+
+  const g = document.getElementById("grid");
+  g.innerHTML = "";
+  cards.forEach(({ si, pi, hi, ci, shirt, pant, shoe, cap, key, score }) => {
+    const c = el("card");
+    if (dim.has(key)) c.classList.add("dim");
+    c.onclick = () => {
+      if (dim.has(key)) { dim.delete(key); c.classList.remove("dim"); }
+      else { dim.add(key); c.classList.add("dim"); }
+      saveState();
+    };
+
+    const isFav = fav.has(key);
+    const fb = document.createElement("button");
+    fb.type = "button";
+    fb.className = "fav-btn" + (isFav ? " on" : "");
+    fb.textContent = isFav ? "✓" : "+";
+    fb.title = isFav ? "Remove from favorites" : "Add to favorites";
+    fb.setAttribute("aria-label", fb.title);
+    fb.onclick = e => { e.stopPropagation(); toggleFav(key); };
+
+    const t = el("tag");
+    t.textContent = `Shirt #${si + 1} + Pant #${pi + 1} + Shoe #${hi + 1} + Cap #${ci + 1}`;
+    c.append(fb, buildAvatar(shirt, pant, shoe, cap), t, makeScore(score));
+    g.appendChild(c);
+  });
+
+  drawFavs();
+}
+
+function drawAll() { drawSwatches(); drawGrid(); }
+
+function syncUI() {
+  document.getElementById("skinP").value = st.skin;
+  document.getElementById("skinHex").value = st.skin;
+  applyLight(st.light);
+  applyAvatarUI();
+  updateSortBtn();
+  updateModeUI();
+  drawAll();
+}
+
+loadState();
+linkNewHex("newS", "newSHex");
+linkNewHex("newP", "newPHex");
+linkNewHex("newH", "newHHex");
+linkNewHex("newC", "newCHex");
+syncUI();
+</script>
+</body>
+</html>

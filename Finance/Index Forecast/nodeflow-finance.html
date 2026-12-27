@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NodeFlow Wealth Engine</title>
+<style>
+  :root {
+    --bg-canvas: #0f172a;
+    --grid-line: rgba(148, 163, 184, 0.08);
+    --node-bg: #1e293b;
+    --node-border: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent-blue: #38bdf8;
+    --accent-green: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-purple: #a855f7;
+    --accent-red: #ef4444;
+    --input-bg: #0f172a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    height: 52px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--node-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  header h1 span.badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-blue);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .save-status {
+    font-size: 12px;
+    color: var(--accent-green);
+  }
+
+  button.btn {
+    background: #1e293b;
+    color: var(--text-main);
+    border: 1px solid var(--node-border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  button.btn:hover {
+    background: #334155;
+    border-color: #475569;
+  }
+
+  #workspace {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: calc(100vh - 52px);
+    overflow: auto;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  #canvas-inner {
+    position: relative;
+    width: 1650px;
+    height: 950px;
+  }
+
+  #wires-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .wire-path {
+    fill: none;
+    stroke: #475569;
+    stroke-width: 2.5;
+  }
+
+  .wire-flow {
+    fill: none;
+    stroke: var(--accent-blue);
+    stroke-width: 2.5;
+    stroke-dasharray: 8 8;
+    animation: dashFlow 1.2s linear infinite;
+  }
+
+  @keyframes dashFlow {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+
+  .node {
+    position: absolute;
+    background: var(--node-bg);
+    border: 1px solid var(--node-border);
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    z-index: 10;
+    user-select: none;
+  }
+
+  .node.dragging {
+    z-index: 50;
+    border-color: var(--accent-blue);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65);
+  }
+
+  .node-header {
+    padding: 10px 14px;
+    background: rgba(15, 23, 42, 0.8);
+    border-bottom: 1px solid var(--node-border);
+    border-radius: 10px 10px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: grab;
+  }
+
+  .node-header:active {
+    cursor: grabbing;
+  }
+
+  .node-title {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .node-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .port {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: #0f172a;
+    border: 2.5px solid var(--accent-blue);
+    border-radius: 50%;
+    z-index: 20;
+  }
+
+  .port-out {
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .port-in-top {
+    left: -8px;
+    top: 30%;
+  }
+
+  .port-in-bottom {
+    left: -8px;
+    top: 70%;
+  }
+
+  .port-in-center {
+    left: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .field-row > .field {
+    flex: 1;
+  }
+
+  label {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--node-border);
+    color: var(--text-main);
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  input[type="number"]:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .mode-toggle {
+    display: flex;
+    background: var(--input-bg);
+    border: 1px solid var(--node-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .mode-toggle button {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 5px;
+    cursor: pointer;
+  }
+
+  .mode-toggle button.active {
+    background: var(--accent-blue);
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  .summary-box {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--node-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .val-highlight {
+    font-weight: 600;
+    color: var(--accent-blue);
+  }
+
+  .asset-card {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--node-border);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .asset-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .asset-name {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .asset-alloc-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .asset-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .asset-controls input[type="number"] {
+    width: 64px;
+    padding: 3px 6px;
+    font-size: 11.5px;
+  }
+
+  .asset-alloc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .asset-alloc-row input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent-blue);
+    cursor: pointer;
+  }
+
+  .asset-alloc-row input[type="number"] {
+    width: 58px;
+    padding: 3px 6px;
+    font-size: 11.5px;
+  }
+
+  .asset-alloc-row span {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .status-banner {
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .status-ok {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+  }
+
+  .status-warn {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+
+  .status-easy {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .kpi-card {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--node-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+
+  .kpi-label {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .kpi-value {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 310px;
+    background: #0b1120;
+    border: 1px solid var(--node-border);
+    border-radius: 8px;
+    padding: 8px;
+  }
+
+  canvas#forecastCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--text-muted);
+    justify-content: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend-swatch {
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+  }
+
+  #chartTooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid var(--accent-blue);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+    display: none;
+    z-index: 40;
+    min-width: 185px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <span>NodeFlow Wealth Engine</span>
+    <span class="badge">Goal-Seeking Auto-Allocator</span>
+  </h1>
+  <div class="toolbar-actions">
+    <span class="save-status" id="saveStatus">Saved to LocalStorage</span>
+    <button class="btn" id="resetLayoutBtn">Reset Positions</button>
+    <button class="btn" id="resetAllBtn">Reset All Defaults</button>
+  </div>
+</header>
+
+<div id="workspace">
+  <div id="canvas-inner">
+    <svg id="wires-svg">
+      <path id="wire-salary-base" class="wire-path" />
+      <path id="wire-salary-flow" class="wire-flow" />
+      <path id="wire-goal-base" class="wire-path" />
+      <path id="wire-goal-flow" class="wire-flow" />
+      <path id="wire-invest-base" class="wire-path" />
+      <path id="wire-invest-flow" class="wire-flow" />
+    </svg>
+
+    <!-- NODE 1: SALARY -->
+    <div class="node" id="node-salary" style="width: 295px; left: 40px; top: 45px;">
+      <div class="node-header" data-drag="node-salary">
+        <div class="node-title">
+          <span class="dot" style="background: var(--accent-blue);"></span>
+          <span>1. Salary &amp; Step-Up SIP</span>
+        </div>
+      </div>
+      <div class="node-body">
+        <div class="field">
+          <label>Income Input Mode</label>
+          <div class="mode-toggle">
+            <button type="button" id="btnModeMonthly" class="active">Monthly (₹)</button>
+            <button type="button" id="btnModeYearly">Yearly CTC (LPA)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="salaryInputLabel">Current Monthly In-Hand (₹)</label>
+          <input type="number" id="salaryAmount" min="0" step="1000" value="50000" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Annual Hike (%)</label>
+            <input type="number" id="salaryHike" min="0" max="100" step="0.5" value="10" />
+          </div>
+          <div class="field">
+            <label>Invest Rate (%)</label>
+            <input type="number" id="investPercent" min="1" max="100" step="1" value="30" />
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-line">
+            <span>Year 1 Monthly SIP:</span>
+            <span class="val-highlight" id="yr1SipOut">₹15,000/mo</span>
+          </div>
+          <div class="summary-line">
+            <span>Final Year Monthly SIP:</span>
+            <span class="val-highlight" id="yrNSipOut">₹35,369/mo</span>
+          </div>
+        </div>
+      </div>
+      <div class="port port-out" id="port-salary-out" title="SIP Cashflow Output"></div>
+    </div>
+
+    <!-- NODE 2: GOAL PLANNER -->
+    <div class="node" id="node-goal" style="width: 295px; left: 40px; top: 420px;">
+      <div class="node-header" data-drag="node-goal">
+        <div class="node-title">
+          <span class="dot" style="background: var(--accent-purple);"></span>
+          <span>2. Goal Planner</span>
+        </div>
+      </div>
+      <div class="node-body">
+        <div class="field">
+          <label>Current Existing Corpus (₹)</label>
+          <input type="number" id="currentCorpus" min="0" step="10000" value="200000" />
+        </div>
+
+        <div class="field">
+          <label>Target Future Amount (₹)</label>
+          <input type="number" id="targetGoal" min="10000" step="100000" value="10000000" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Horizon (Years)</label>
+            <input type="number" id="goalYears" min="1" max="50" step="1" value="10" />
+          </div>
+          <div class="field">
+            <label>Inflation (%)</label>
+            <input type="number" id="inflationRate" min="0" max="25" step="0.5" value="6" />
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-line">
+            <span>Goal in Today's Value:</span>
+            <span class="val-highlight" style="color: var(--accent-purple);" id="goalRealOut">₹55.84 L</span>
+          </div>
+        </div>
+      </div>
+      <div class="port port-out" id="port-goal-out" style="border-color: var(--accent-purple);" title="Goal Target Output"></div>
+    </div>
+
+    <!-- NODE 3: INVESTMENT ALLOCATOR -->
+    <div class="node" id="node-invest" style="width: 340px; left: 430px; top: 130px;">
+      <div class="node-header" data-drag="node-invest">
+        <div class="node-title">
+          <span class="dot" style="background: var(--accent-green);"></span>
+          <span>3. Auto-Allocator Engine</span>
+        </div>
+        <label style="gap: 5px; cursor: pointer;">
+          <input type="checkbox" id="manualOverride" />
+          <span>Manual %</span>
+        </label>
+      </div>
+      <div class="node-body">
+        <div class="summary-box">
+          <div class="summary-line">
+            <span>Required Portfolio CAGR:</span>
+            <span class="val-highlight" style="color: var(--accent-amber);" id="reqCagrOut">0.0%</span>
+          </div>
+          <div class="summary-line">
+            <span>Allocated Portfolio CAGR:</span>
+            <span class="val-highlight" style="color: var(--accent-green);" id="actualCagrOut">0.0%</span>
+          </div>
+          <div class="summary-line">
+            <span>Time to Goal at This Mix:</span>
+            <span class="val-highlight" style="color: var(--accent-blue);" id="timeToGoalOut">–</span>
+          </div>
+          <div id="timeToGoalNote" style="font-size: 10.5px; color: var(--text-muted);"></div>
+        </div>
+
+        <div id="assetsContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
+
+        <div id="allocatorStatus" class="status-banner status-ok">
+          Calculating optimal split...
+        </div>
+      </div>
+      <div class="port port-in-top" id="port-invest-in1" title="Salary SIP Input"></div>
+      <div class="port port-in-bottom" id="port-invest-in2" style="border-color: var(--accent-purple);" title="Goal Target Input"></div>
+      <div class="port port-out" id="port-invest-out" style="border-color: var(--accent-green);" title="Portfolio Projection Output"></div>
+    </div>
+
+    <!-- NODE 4: FORECAST CHART -->
+    <div class="node" id="node-chart" style="width: 680px; left: 860px; top: 85px;">
+      <div class="node-header" data-drag="node-chart">
+        <div class="node-title">
+          <span class="dot" style="background: var(--accent-amber);"></span>
+          <span>4. Wealth &amp; Inflation Forecast</span>
+        </div>
+        <span style="font-size: 11px; color: var(--text-muted);">Hover chart for yearly breakdown</span>
+      </div>
+      <div class="node-body">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Invested</div>
+            <div class="kpi-value" style="color: var(--accent-blue);" id="kpiInvested">₹0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Future Value (Nominal)</div>
+            <div class="kpi-value" style="color: var(--accent-green);" id="kpiFuture">₹0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Purchasing Power (Real)</div>
+            <div class="kpi-value" style="color: var(--accent-amber);" id="kpiReal">₹0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Goal Achievement</div>
+            <div class="kpi-value" style="color: var(--accent-purple);" id="kpiGoalPct">0%</div>
+          </div>
+        </div>
+
+        <div class="chart-wrapper" id="chartWrapper">
+          <canvas id="forecastCanvas"></canvas>
+          <div id="chartTooltip"></div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #10b981;"></span>
+            <span>Future Value (Nominal)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #f59e0b;"></span>
+            <span>Inflation-Adjusted Value</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #38bdf8;"></span>
+            <span>Total Invested Principal</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #a855f7; border-bottom: 2px dashed #a855f7; height: 0;"></span>
+            <span>Goal Target</span>
+          </div>
+        </div>
+      </div>
+      <div class="port port-in-center" id="port-chart-in" style="border-color: var(--accent-green);" title="Portfolio Stream Input"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'nodeflow_finance_v1';
+
+  const DEFAULT_STATE = {
+    salaryMode: 'monthly',
+    salaryAmount: 50000,
+    salaryHike: 10,
+    investPercent: 30,
+    currentCorpus: 200000,
+    targetGoal: 10000000,
+    goalYears: 10,
+    inflationRate: 6,
+    manualOverride: false,
+    assets: [
+      { id: 'midcap', name: 'Mid Cap Fund', expectedReturn: 15.0, alloc: 25, color: '#ef4444' },
+      { id: 'corpbond', name: 'Corp Bond Fund', expectedReturn: 8.5, alloc: 25, color: '#10b981' },
+      { id: 'arbitrage', name: 'Arbitrage Fund', expectedReturn: 7.2, alloc: 25, color: '#38bdf8' },
+      { id: 'fd', name: 'Fixed Deposit', expectedReturn: 6.5, alloc: 25, color: '#f59e0b' }
+    ],
+    positions: {
+      'node-salary': { left: 40, top: 45 },
+      'node-goal':   { left: 40, top: 420 },
+      'node-invest': { left: 430, top: 130 },
+      'node-chart':  { left: 860, top: 85 }
+    }
+  };
+
+  let state = loadState();
+  let lastSimulation = null;
+
+  function formatINR(num) {
+    if (!isFinite(num)) return '₹0';
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (abs >= 10000000) {
+      return sign + '₹' + (abs / 10000000).toFixed(2) + ' Cr';
+    }
+    if (abs >= 100000) {
+      return sign + '₹' + (abs / 100000).toFixed(2) + ' L';
+    }
+    return sign + '₹' + Math.round(abs).toLocaleString('en-IN');
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const parsed = JSON.parse(raw);
+      return {
+        ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+        ...parsed,
+        positions: { ...DEFAULT_STATE.positions, ...(parsed.positions || {}) }
+      };
+    } catch (e) {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+  }
+
+  let saveTimer = null;
+
+  function writeStateToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Storage can be full or blocked. Keep the app running.
+    }
+  }
+
+  function showSaveLabel(text, color) {
+    const el = document.getElementById('saveStatus');
+    el.textContent = text;
+    el.style.color = color;
+  }
+
+  function saveState() {
+    showSaveLabel('Saving...', '#f59e0b');
+    if (saveTimer !== null) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      writeStateToStorage();
+      showSaveLabel('Saved to LocalStorage', '#10b981');
+    }, 450);
+  }
+
+  function flushSave() {
+    if (saveTimer === null) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    writeStateToStorage();
+    showSaveLabel('Saved to LocalStorage', '#10b981');
+  }
+
+  function getStartingMonthlySalary() {
+    if (state.salaryMode === 'yearly') {
+      return (state.salaryAmount * 100000) / 12;
+    }
+    return state.salaryAmount;
+  }
+
+  function clampedYears() {
+    const y = Math.round(Number(state.goalYears));
+    if (!isFinite(y)) return 1;
+    return Math.max(1, Math.min(50, y));
+  }
+
+  // Months needed to reach the target at the given CAGR. Same math as simulatePortfolio.
+  // Returns null if the goal is not reached within 80 years.
+  function monthsToGoalAt(annualReturnPct) {
+    const target = state.targetGoal;
+    let balance = Math.max(0, state.currentCorpus);
+    if (target <= 0 || balance >= target) return 0;
+
+    const maxMonths = 80 * 12;
+    const monthlyRate = Math.pow(1 + annualReturnPct / 100, 1 / 12) - 1;
+    const hikeMult = 1 + state.salaryHike / 100;
+    let currentMonthlySalary = getStartingMonthlySalary();
+
+    for (let m = 1; m <= maxMonths; m++) {
+      if (m > 1 && (m - 1) % 12 === 0) {
+        currentMonthlySalary *= hikeMult;
+      }
+      const sip = currentMonthlySalary * (state.investPercent / 100);
+      balance = (balance + sip) * (1 + monthlyRate);
+      if (balance >= target) return m;
+    }
+    return null;
+  }
+
+  function formatMonths(months) {
+    if (months === null) return 'Over 80 yr';
+    if (months <= 0) return 'Already reached';
+    const y = Math.floor(months / 12);
+    const m = months % 12;
+    if (y === 0) return m + ' mo';
+    return m === 0 ? y + ' yr' : y + ' yr ' + m + ' mo';
+  }
+
+  function timeToGoalNoteText(goalMonths, years) {
+    if (goalMonths === null) return 'Not reached within 80 years at this mix.';
+    if (goalMonths <= 0) return 'Your current corpus already covers the target.';
+    const horizonMonths = years * 12;
+    const diff = horizonMonths - goalMonths;
+    if (Math.abs(diff) < 1) return 'Matches your ' + years + '-year horizon.';
+    const abs = formatMonths(Math.abs(diff));
+    return diff > 0
+      ? abs + ' sooner than your ' + years + '-year horizon.'
+      : abs + ' later than your ' + years + '-year horizon.';
+  }
+
+  function simulatePortfolio(annualReturnPct) {
+    const years = clampedYears();
+    const totalMonths = years * 12;
+    const monthlyRate = Math.pow(1 + annualReturnPct / 100, 1 / 12) - 1;
+    const hikeMult = 1 + state.salaryHike / 100;
+    const inflMult = 1 + state.inflationRate / 100;
+
+    let currentMonthlySalary = getStartingMonthlySalary();
+    let balance = Math.max(0, state.currentCorpus);
+    let totalInvested = balance;
+
+    const yearlyData = [{
+      year: 0,
+      invested: totalInvested,
+      nominalValue: balance,
+      realValue: balance,
+      monthlySip: currentMonthlySalary * (state.investPercent / 100)
+    }];
+
+    for (let m = 1; m <= totalMonths; m++) {
+      if (m > 1 && (m - 1) % 12 === 0) {
+        currentMonthlySalary *= hikeMult;
+      }
+
+      const sip = currentMonthlySalary * (state.investPercent / 100);
+      balance = (balance + sip) * (1 + monthlyRate);
+      totalInvested += sip;
+
+      if (m % 12 === 0) {
+        const yr = m / 12;
+        const realValue = balance / Math.pow(inflMult, yr);
+        yearlyData.push({
+          year: yr,
+          invested: totalInvested,
+          nominalValue: balance,
+          realValue: realValue,
+          monthlySip: sip
+        });
+      }
+    }
+
+    return yearlyData;
+  }
+
+  function solveRequiredCAGR() {
+    const target = state.targetGoal;
+    const baseSim = simulatePortfolio(0);
+    const zeroReturnEnd = baseSim[baseSim.length - 1].nominalValue;
+
+    if (zeroReturnEnd >= target) {
+      return 0;
+    }
+
+    let low = 0;
+    let high = 60;
+    for (let i = 0; i < 65; i++) {
+      const mid = (low + high) / 2;
+      const sim = simulatePortfolio(mid);
+      const endVal = sim[sim.length - 1].nominalValue;
+      if (endVal < target) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    return (low + high) / 2;
+  }
+
+  function computeAutoAllocation(reqCagr) {
+    const assets = state.assets;
+    const sorted = assets
+      .map((a, idx) => ({ idx, ret: a.expectedReturn }))
+      .sort((a, b) => b.ret - a.ret);
+
+    const maxRet = sorted[0].ret;
+    const minRet = sorted[sorted.length - 1].ret;
+    const weights = new Array(assets.length).fill(0);
+
+    if (reqCagr >= maxRet) {
+      weights[sorted[0].idx] = 100;
+    } else if (reqCagr <= minRet) {
+      const n = sorted.length;
+      if (n === 4) {
+        weights[sorted[3].idx] = 45;
+        weights[sorted[2].idx] = 30;
+        weights[sorted[1].idx] = 15;
+        weights[sorted[0].idx] = 10;
+      } else {
+        weights.fill(100 / n);
+      }
+    } else {
+      const highIdx = sorted[0].idx;
+      const safeIndices = sorted.slice(1).map(s => s.idx);
+      const safeAvgRet = safeIndices.reduce((acc, i) => acc + assets[i].expectedReturn, 0) / safeIndices.length;
+
+      if (reqCagr <= safeAvgRet) {
+        const lowestIdx = sorted[sorted.length - 1].idx;
+        const lowRet = assets[lowestIdx].expectedReturn;
+        // Assets between the highest and the lowest. The lowest is handled on its own.
+        const midIndices = sorted.slice(1, sorted.length - 1).map(s => s.idx);
+        const midAvgRet = midIndices.length
+          ? midIndices.reduce((acc, i) => acc + assets[i].expectedReturn, 0) / midIndices.length
+          : lowRet;
+        const t = midAvgRet === lowRet ? 0 : (reqCagr - lowRet) / (midAvgRet - lowRet);
+        const midShare = Math.max(0, Math.min(1, t));
+        midIndices.forEach(i => {
+          weights[i] += (midShare * 100) / midIndices.length;
+        });
+        weights[lowestIdx] += (1 - midShare) * 100;
+      } else {
+        const t = (reqCagr - safeAvgRet) / (maxRet - safeAvgRet);
+        const highWeight = Math.max(0, Math.min(100, t * 100));
+        const remWeight = 100 - highWeight;
+
+        weights[highIdx] = highWeight;
+        if (safeIndices.length === 3) {
+          weights[safeIndices[0]] = remWeight * 0.45;
+          weights[safeIndices[1]] = remWeight * 0.35;
+          weights[safeIndices[2]] = remWeight * 0.20;
+        } else {
+          safeIndices.forEach(i => {
+            weights[i] = remWeight / safeIndices.length;
+          });
+        }
+      }
+    }
+
+    const rounded = weights.map(w => Math.round(w * 10) / 10);
+    const diff = Math.round((100 - rounded.reduce((a, b) => a + b, 0)) * 10) / 10;
+    rounded[sorted[0].idx] = Math.max(0, Math.round((rounded[sorted[0].idx] + diff) * 10) / 10);
+
+    rounded.forEach((w, idx) => {
+      state.assets[idx].alloc = w;
+    });
+  }
+
+  function renderAssetsUI() {
+    const container = document.getElementById('assetsContainer');
+    container.innerHTML = '';
+
+    state.assets.forEach((asset, idx) => {
+      const card = document.createElement('div');
+      card.className = 'asset-card';
+      card.style.borderLeftColor = asset.color;
+
+      card.innerHTML = `
+        <div class="asset-top">
+          <span class="asset-name">${asset.name}</span>
+          <span class="asset-alloc-badge" style="color:${asset.color}">${asset.alloc.toFixed(1)}%</span>
+        </div>
+        <div class="asset-alloc-row">
+          <input type="range" data-asset-slider="${idx}" min="0" max="100" step="1" value="${asset.alloc}" title="Drag to change allocation" />
+          <input type="number" data-asset-alloc="${idx}" min="0" max="100" step="1" value="${asset.alloc}" />
+          <span>%</span>
+        </div>
+        <div class="asset-controls">
+          <span>Exp. Return (% p.a.):</span>
+          <input type="number" data-asset-ret="${idx}" min="0" max="40" step="0.5" value="${asset.expectedReturn}" />
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    container.querySelectorAll('input[data-asset-ret]').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.assetRet);
+        state.assets[idx].expectedReturn = parseFloat(e.target.value) || 0;
+        recalculateAll(false);
+      });
+    });
+
+    container.querySelectorAll('input[data-asset-alloc]').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.assetAlloc);
+        setManualAlloc(idx, parseFloat(e.target.value) || 0);
+      });
+      // Show the stored value again after the field loses focus (for example after a clamp).
+      inp.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.assetAlloc);
+        e.target.value = state.assets[idx].alloc;
+      });
+    });
+
+    container.querySelectorAll('input[data-asset-slider]').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.assetSlider);
+        setManualAlloc(idx, parseFloat(e.target.value) || 0);
+      });
+    });
+  }
+
+  // Any manual change to the allocation turns on manual mode.
+  function setManualAlloc(idx, value) {
+    applyAllocKeepingTotal(idx, value);
+    if (!state.manualOverride) {
+      state.manualOverride = true;
+      document.getElementById('manualOverride').checked = true;
+    }
+    recalculateAll(false);
+  }
+
+  // Set one fund's allocation. The rest goes to the other funds in proportion
+  // to their expected return, so the mix stays spread out and gives more to
+  // the funds that earn more. The total is always 100%. Math is in tenths of
+  // a percent to avoid rounding drift. If all other funds have 0 return, they
+  // split the rest equally.
+  function applyAllocKeepingTotal(idx, value) {
+    const assets = state.assets;
+    const others = assets.map((_, i) => i).filter(i => i !== idx);
+    const clamped = Math.max(0, Math.min(100, value));
+
+    if (others.length === 0) {
+      assets[idx].alloc = 100;
+      return;
+    }
+
+    const targetUnits = Math.round(clamped * 10);
+    const remaining = 1000 - targetUnits;
+
+    // Share the rest across the other funds by their expected return.
+    const rets = others.map(i => Math.max(0, assets[i].expectedReturn));
+    const retSum = rets.reduce((a, b) => a + b, 0);
+    const shares = retSum > 0 ? rets.map(r => r / retSum) : others.map(() => 1 / others.length);
+
+    const units = shares.map(s => Math.floor(remaining * s));
+    let leftover = remaining - units.reduce((a, b) => a + b, 0);
+    const order = others
+      .map((_, k) => k)
+      .sort((a, b) => (remaining * shares[b] - units[b]) - (remaining * shares[a] - units[a]));
+    for (let k = 0; leftover > 0; k++, leftover--) {
+      units[order[k % order.length]] += 1;
+    }
+
+    assets[idx].alloc = targetUnits / 10;
+    others.forEach((i, k) => {
+      assets[i].alloc = units[k] / 10;
+    });
+  }
+
+  // Refresh the card inputs after a recalculation. Skip the field in use.
+  function syncAssetControls() {
+    const active = document.activeElement;
+    document.querySelectorAll('input[data-asset-slider]').forEach((el, idx) => {
+      if (el !== active) el.value = state.assets[idx].alloc;
+    });
+    document.querySelectorAll('input[data-asset-alloc]').forEach((el, idx) => {
+      if (el !== active) el.value = state.assets[idx].alloc;
+    });
+    document.querySelectorAll('.asset-alloc-badge').forEach((el, idx) => {
+      el.textContent = state.assets[idx].alloc.toFixed(1) + '%';
+    });
+  }
+
+  function recalculateAll(rebuildAssetCards = true) {
+    const years = clampedYears();
+    const startMonthly = getStartingMonthlySalary();
+    const yr1Sip = startMonthly * (state.investPercent / 100);
+    const yrNSip = yr1Sip * Math.pow(1 + state.salaryHike / 100, Math.max(0, years - 1));
+
+    document.getElementById('yr1SipOut').textContent = formatINR(yr1Sip) + '/mo';
+    document.getElementById('yrNSipOut').textContent = formatINR(yrNSip) + '/mo';
+
+    const realGoal = state.targetGoal / Math.pow(1 + state.inflationRate / 100, years);
+    document.getElementById('goalRealOut').textContent = formatINR(realGoal);
+
+    const reqCagr = solveRequiredCAGR();
+    document.getElementById('reqCagrOut').textContent = reqCagr.toFixed(2) + '%';
+
+    if (!state.manualOverride) {
+      computeAutoAllocation(reqCagr);
+    }
+
+    if (rebuildAssetCards) {
+      renderAssetsUI();
+    } else {
+      syncAssetControls();
+    }
+
+    if (state.manualOverride) {
+      const sum = state.assets.reduce((s, a) => s + a.alloc, 0);
+      if (Math.abs(sum - 100) > 0.1) {
+        // Keep old saved states usable: give the gap to the best fund.
+        const topIdx = state.assets.reduce(
+          (best, a, i, arr) => (a.expectedReturn > arr[best].expectedReturn ? i : best),
+          0
+        );
+        applyAllocKeepingTotal(topIdx, state.assets[topIdx].alloc);
+        syncAssetControls();
+      }
+    }
+
+    const totalWeight = state.assets.reduce((s, a) => s + a.alloc, 0);
+    const weightedCagr = totalWeight > 0
+      ? state.assets.reduce((s, a) => s + a.alloc * a.expectedReturn, 0) / totalWeight
+      : 0;
+
+    document.getElementById('actualCagrOut').textContent = weightedCagr.toFixed(2) + '%';
+
+    const goalMonths = monthsToGoalAt(weightedCagr);
+    document.getElementById('timeToGoalOut').textContent = formatMonths(goalMonths);
+    document.getElementById('timeToGoalNote').textContent = timeToGoalNoteText(goalMonths, years);
+
+    const statusEl = document.getElementById('allocatorStatus');
+    const maxAssetRet = Math.max(...state.assets.map(a => a.expectedReturn));
+
+    if (state.manualOverride && Math.abs(totalWeight - 100) > 0.1) {
+      statusEl.className = 'status-banner status-warn';
+      statusEl.textContent = `Manual weights sum to ${totalWeight.toFixed(1)}%. Adjust them to equal 100%.`;
+    } else if (state.manualOverride) {
+      if (goalMonths === null) {
+        statusEl.className = 'status-banner status-warn';
+        statusEl.textContent = `Manual mix gives ${weightedCagr.toFixed(2)}% CAGR. It does not reach ${formatINR(state.targetGoal)} within 80 years.`;
+      } else if (goalMonths <= 0) {
+        statusEl.className = 'status-banner status-ok';
+        statusEl.textContent = `Manual mix gives ${weightedCagr.toFixed(2)}% CAGR. Your corpus already meets ${formatINR(state.targetGoal)}.`;
+      } else if (goalMonths <= years * 12) {
+        statusEl.className = 'status-banner status-ok';
+        statusEl.textContent = `Manual mix gives ${weightedCagr.toFixed(2)}% CAGR. It reaches ${formatINR(state.targetGoal)} in ${formatMonths(goalMonths)}.`;
+      } else {
+        statusEl.className = 'status-banner status-warn';
+        statusEl.textContent = `Manual mix gives ${weightedCagr.toFixed(2)}% CAGR. It needs ${formatMonths(goalMonths)} to reach ${formatINR(state.targetGoal)}.`;
+      }
+    } else if (reqCagr > maxAssetRet) {
+      statusEl.className = 'status-banner status-warn';
+      statusEl.textContent = `Goal requires ${reqCagr.toFixed(1)}% CAGR, exceeding your highest fund (${maxAssetRet}%). Increase SIP %, hike %, or horizon.`;
+    } else if (reqCagr <= Math.min(...state.assets.map(a => a.expectedReturn))) {
+      statusEl.className = 'status-banner status-easy';
+      statusEl.textContent = `Low-risk goal! Conservative assets easily reach your ${formatINR(state.targetGoal)} target.`;
+    } else {
+      statusEl.className = 'status-banner status-ok';
+      statusEl.textContent = `Balanced mix auto-tuned to hit ${weightedCagr.toFixed(1)}% CAGR and reach ${formatINR(state.targetGoal)}.`;
+    }
+
+    const sim = simulatePortfolio(weightedCagr);
+    lastSimulation = sim;
+    const finalYr = sim[sim.length - 1];
+
+    document.getElementById('kpiInvested').textContent = formatINR(finalYr.invested);
+    document.getElementById('kpiFuture').textContent = formatINR(finalYr.nominalValue);
+    document.getElementById('kpiReal').textContent = formatINR(finalYr.realValue);
+
+    const achPct = state.targetGoal > 0 ? (finalYr.nominalValue / state.targetGoal) * 100 : 100;
+    document.getElementById('kpiGoalPct').textContent = achPct.toFixed(0) + '%';
+
+    requestChartFrame(sim);
+    saveState();
+  }
+
+  const canvas = document.getElementById('forecastCanvas');
+  const ctx = canvas.getContext('2d');
+  let chartGeometry = null;
+  let chartFrame = null;
+  let pendingChartData = null;
+  let hoverIndex = null;
+
+  // Draw at most once per animation frame, not once per event.
+  function requestChartFrame(data) {
+    if (data) pendingChartData = data;
+    if (chartFrame !== null) return;
+    chartFrame = requestAnimationFrame(() => {
+      chartFrame = null;
+      const toDraw = pendingChartData || lastSimulation;
+      pendingChartData = null;
+      if (!toDraw) return;
+      drawChart(toDraw);
+      if (hoverIndex !== null) drawHoverLine(hoverIndex);
+    });
+  }
+
+  function drawHoverLine(idx) {
+    if (!chartGeometry) return;
+    const { pad, plotH, data, xToPx } = chartGeometry;
+    if (idx < 0 || idx >= data.length) return;
+    const cx = xToPx(idx);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, pad.top);
+    ctx.lineTo(cx, pad.top + plotH);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawChart(data) {
+    if (!data || data.length === 0) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const w = rect.width;
+    const h = rect.height;
+    const pad = { top: 20, right: 24, bottom: 32, left: 68 };
+    const plotW = w - pad.left - pad.right;
+    const plotH = h - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const maxDataVal = Math.max(
+      state.targetGoal,
+      ...data.map(d => Math.max(d.nominalValue, d.invested, d.realValue))
+    );
+    const yMax = maxDataVal > 0 ? maxDataVal * 1.12 : 100000;
+
+    const xToPx = (idx) => pad.left + (idx / Math.max(1, data.length - 1)) * plotW;
+    const yToPx = (val) => pad.top + plotH - (val / yMax) * plotH;
+
+    chartGeometry = { pad, plotW, plotH, yMax, data, xToPx, yToPx };
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    const gridSteps = 5;
+    for (let i = 0; i <= gridSteps; i++) {
+      const val = (yMax / gridSteps) * i;
+      const y = yToPx(val);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + plotW, y);
+      ctx.stroke();
+      ctx.fillText(formatINR(val), pad.left - 8, y);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const step = Math.max(1, Math.ceil(data.length / 10));
+    data.forEach((d, idx) => {
+      if (idx % step === 0 || idx === data.length - 1) {
+        const x = xToPx(idx);
+        ctx.fillText('Yr ' + d.year, x, pad.top + plotH + 8);
+      }
+    });
+
+    const goalY = yToPx(state.targetGoal);
+    ctx.save();
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, goalY);
+    ctx.lineTo(pad.left + plotW, goalY);
+    ctx.stroke();
+    ctx.restore();
+
+    function plotSeries(key, color, fillAlpha) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      data.forEach((d, idx) => {
+        const x = xToPx(idx);
+        const y = yToPx(d[key]);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      if (fillAlpha > 0) {
+        ctx.lineTo(xToPx(data.length - 1), pad.top + plotH);
+        ctx.lineTo(xToPx(0), pad.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.globalAlpha = fillAlpha;
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = color;
+      data.forEach((d, idx) => {
+        ctx.beginPath();
+        ctx.arc(xToPx(idx), yToPx(d[key]), 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    plotSeries('nominalValue', '#10b981', 0.12);
+    plotSeries('realValue', '#f59e0b', 0.06);
+    plotSeries('invested', '#38bdf8', 0.08);
+  }
+
+  const chartWrapper = document.getElementById('chartWrapper');
+  const tooltip = document.getElementById('chartTooltip');
+
+  chartWrapper.addEventListener('mousemove', (e) => {
+    if (!chartGeometry) return;
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const { pad, plotW, data, xToPx } = chartGeometry;
+
+    if (mouseX < pad.left || mouseX > pad.left + plotW) {
+      tooltip.style.display = 'none';
+      if (hoverIndex !== null) {
+        hoverIndex = null;
+        requestChartFrame();
+      }
+      return;
+    }
+
+    const ratio = (mouseX - pad.left) / plotW;
+    const idx = Math.min(data.length - 1, Math.max(0, Math.round(ratio * (data.length - 1))));
+    const pt = data[idx];
+    const cx = xToPx(idx);
+    hoverIndex = idx;
+
+    tooltip.style.display = 'block';
+    tooltip.innerHTML = `
+      <div style="font-weight:700; margin-bottom:4px; color:#f8fafc;">Year ${pt.year} <span style="font-weight:400; color:#94a3b8;">(SIP: ${formatINR(pt.monthlySip)}/mo)</span></div>
+      <div style="color:#10b981;">Future Value: <b>${formatINR(pt.nominalValue)}</b></div>
+      <div style="color:#f59e0b;">Inflation-Adj: <b>${formatINR(pt.realValue)}</b></div>
+      <div style="color:#38bdf8;">Total Invested: <b>${formatINR(pt.invested)}</b></div>
+    `;
+
+    const tipX = cx + 14 > rect.width - 195 ? cx - 198 : cx + 14;
+    tooltip.style.left = tipX + 'px';
+    tooltip.style.top = '18px';
+    requestChartFrame();
+  });
+
+  chartWrapper.addEventListener('mouseleave', () => {
+    tooltip.style.display = 'none';
+    hoverIndex = null;
+    requestChartFrame();
+  });
+
+  function getPortCenter(portId) {
+    const port = document.getElementById(portId);
+    const canvasInner = document.getElementById('canvas-inner');
+    const pRect = port.getBoundingClientRect();
+    const cRect = canvasInner.getBoundingClientRect();
+    return {
+      x: pRect.left - cRect.left + pRect.width / 2,
+      y: pRect.top - cRect.top + pRect.height / 2
+    };
+  }
+
+  function buildCurve(p1, p2) {
+    const dx = Math.max(60, Math.abs(p2.x - p1.x) * 0.5);
+    return `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`;
+  }
+
+  function updateWires() {
+    const sOut = getPortCenter('port-salary-out');
+    const gOut = getPortCenter('port-goal-out');
+    const iIn1 = getPortCenter('port-invest-in1');
+    const iIn2 = getPortCenter('port-invest-in2');
+    const iOut = getPortCenter('port-invest-out');
+    const cIn  = getPortCenter('port-chart-in');
+
+    const d1 = buildCurve(sOut, iIn1);
+    const d2 = buildCurve(gOut, iIn2);
+    const d3 = buildCurve(iOut, cIn);
+
+    document.getElementById('wire-salary-base').setAttribute('d', d1);
+    document.getElementById('wire-salary-flow').setAttribute('d', d1);
+    document.getElementById('wire-goal-base').setAttribute('d', d2);
+    document.getElementById('wire-goal-flow').setAttribute('d', d2);
+    document.getElementById('wire-invest-base').setAttribute('d', d3);
+    document.getElementById('wire-invest-flow').setAttribute('d', d3);
+  }
+
+  function applyNodePositions() {
+    Object.entries(state.positions).forEach(([id, pos]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.left = pos.left + 'px';
+        el.style.top = pos.top + 'px';
+      }
+    });
+    updateWires();
+  }
+
+  let activeDrag = null;
+  document.querySelectorAll('.node-header[data-drag]').forEach(header => {
+    header.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const nodeId = header.dataset.drag;
+      const nodeEl = document.getElementById(nodeId);
+      nodeEl.classList.add('dragging');
+      activeDrag = {
+        id: nodeId,
+        el: nodeEl,
+        startX: e.clientX,
+        startY: e.clientY,
+        origLeft: parseFloat(nodeEl.style.left) || 0,
+        origTop: parseFloat(nodeEl.style.top) || 0
+      };
+    });
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!activeDrag) return;
+    const dx = e.clientX - activeDrag.startX;
+    const dy = e.clientY - activeDrag.startY;
+    const newLeft = Math.max(0, activeDrag.origLeft + dx);
+    const newTop = Math.max(0, activeDrag.origTop + dy);
+
+    activeDrag.el.style.left = newLeft + 'px';
+    activeDrag.el.style.top = newTop + 'px';
+    state.positions[activeDrag.id] = { left: newLeft, top: newTop };
+    updateWires();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (activeDrag) {
+      activeDrag.el.classList.remove('dragging');
+      activeDrag = null;
+      saveState();
+    }
+  });
+
+  function syncInputsFromState() {
+    const isMonthly = state.salaryMode === 'monthly';
+    document.getElementById('btnModeMonthly').classList.toggle('active', isMonthly);
+    document.getElementById('btnModeYearly').classList.toggle('active', !isMonthly);
+    document.getElementById('salaryInputLabel').textContent = isMonthly
+      ? 'Current Monthly In-Hand (₹)'
+      : 'Current Annual CTC (Lakhs / LPA)';
+
+    const salInp = document.getElementById('salaryAmount');
+    salInp.step = isMonthly ? '1000' : '0.5';
+    salInp.value = state.salaryAmount;
+
+    document.getElementById('salaryHike').value = state.salaryHike;
+    document.getElementById('investPercent').value = state.investPercent;
+    document.getElementById('currentCorpus').value = state.currentCorpus;
+    document.getElementById('targetGoal').value = state.targetGoal;
+    document.getElementById('goalYears').value = state.goalYears;
+    document.getElementById('inflationRate').value = state.inflationRate;
+    document.getElementById('manualOverride').checked = state.manualOverride;
+  }
+
+  document.getElementById('btnModeMonthly').addEventListener('click', () => {
+    if (state.salaryMode === 'yearly') {
+      state.salaryMode = 'monthly';
+      state.salaryAmount = Math.round((state.salaryAmount * 100000) / 12);
+      syncInputsFromState();
+      recalculateAll(true);
+    }
+  });
+
+  document.getElementById('btnModeYearly').addEventListener('click', () => {
+    if (state.salaryMode === 'monthly') {
+      state.salaryMode = 'yearly';
+      state.salaryAmount = Number(((state.salaryAmount * 12) / 100000).toFixed(2));
+      syncInputsFromState();
+      recalculateAll(true);
+    }
+  });
+
+  const numericBindings = [
+    ['salaryAmount', 'salaryAmount'],
+    ['salaryHike', 'salaryHike'],
+    ['investPercent', 'investPercent'],
+    ['currentCorpus', 'currentCorpus'],
+    ['targetGoal', 'targetGoal'],
+    ['goalYears', 'goalYears'],
+    ['inflationRate', 'inflationRate']
+  ];
+
+  numericBindings.forEach(([elId, key]) => {
+    document.getElementById(elId).addEventListener('input', (e) => {
+      state[key] = parseFloat(e.target.value) || 0;
+      recalculateAll(true);
+    });
+  });
+
+  document.getElementById('manualOverride').addEventListener('change', (e) => {
+    state.manualOverride = e.target.checked;
+    recalculateAll(true);
+  });
+
+  document.getElementById('resetLayoutBtn').addEventListener('click', () => {
+    state.positions = JSON.parse(JSON.stringify(DEFAULT_STATE.positions));
+    applyNodePositions();
+    saveState();
+  });
+
+  document.getElementById('resetAllBtn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    syncInputsFromState();
+    applyNodePositions();
+    recalculateAll(true);
+  });
+
+  window.addEventListener('resize', () => {
+    updateWires();
+    hoverIndex = null;
+    tooltip.style.display = 'none';
+    requestChartFrame();
+  });
+
+  window.addEventListener('beforeunload', flushSave);
+  window.addEventListener('pagehide', flushSave);
+
+  syncInputsFromState();
+  applyNodePositions();
+  recalculateAll(true);
+})();
+</script>
+</body>
+</html>

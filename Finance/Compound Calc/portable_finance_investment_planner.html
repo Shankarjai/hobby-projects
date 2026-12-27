@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portable Finance &amp; Investment Planner</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME VARIABLES (100% Offline, Zero External Fonts)
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-input: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-soft: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.10);
+      --primary-grad-1: #4f46e5;
+      --primary-grad-2: #7c3aed;
+
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --rose: #e11d48;
+      --rose-soft: rgba(244, 63, 94, 0.10);
+      --rose-border: rgba(244, 63, 94, 0.30);
+
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.35);
+
+      --cyan: #0284c7;
+      --cyan-soft: rgba(2, 132, 199, 0.10);
+
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.10);
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --bg-input: #0f172a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-soft: #64748b;
+      --border: #1e293b;
+      --border-strong: #334155;
+
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --emerald-border: rgba(52, 211, 153, 0.30);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.30);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.30);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    @media (min-width: 640px) { .app-container { padding: 22px; } }
+
+    /* =====================================================================
+       HEADER BAR
+       ===================================================================== */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 42px; height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--primary-grad-1), var(--primary-grad-2));
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.30);
+    }
+    .brand h1 { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+    .brand p { font-size: 0.76rem; color: var(--text-muted); }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .btn, .select-pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 12px;
+      font-size: 0.78rem; font-weight: 600; font-family: inherit;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover, .select-pill:hover { background: var(--bg-subtle); border-color: var(--primary); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
+    .btn-emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+    .btn-emerald:hover { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn-violet { background: var(--violet-soft); border-color: var(--violet); color: var(--violet); }
+    .btn-violet:hover { background: var(--violet); border-color: var(--violet); color: #fff; }
+    .btn-icon { width: 36px; padding: 0; }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 0.74rem; }
+
+    /* =====================================================================
+       MODE TABS
+       ===================================================================== */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-tab {
+      flex: 1 1 150px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 14px;
+      font-family: inherit; font-size: 0.84rem; font-weight: 700;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-tab:hover { color: var(--text-main); background: var(--bg-subtle); }
+    .mode-tab.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--primary-grad-1), var(--primary-grad-2));
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* =====================================================================
+       LAYOUT GRID & CARDS
+       ===================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .main-grid { grid-template-columns: 380px 1fr; }
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-title {
+      font-size: 0.94rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .section-tag {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-muted);
+      margin: 16px 0 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* =====================================================================
+       FORM CONTROLS & SLIDERS
+       ===================================================================== */
+    .control-group { margin-bottom: 14px; }
+    .control-group:last-child { margin-bottom: 0; }
+    .control-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 6px;
+    }
+    .control-label {
+      font-size: 0.81rem; font-weight: 600; color: var(--text-main);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .badge {
+      font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; padding: 2px 6px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+
+    .num-input-wrap { position: relative; width: 132px; flex-shrink: 0; }
+    .num-input-wrap.compact { width: 92px; }
+    .input-affix {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      font-size: 0.78rem; font-weight: 700; color: var(--text-muted);
+      pointer-events: none;
+    }
+    .input-affix.prefix { left: 9px; }
+    .input-affix.suffix { right: 9px; }
+
+    .num-input {
+      width: 100%; height: 34px;
+      font-family: inherit; font-size: 0.84rem; font-weight: 700; text-align: right;
+      color: var(--text-main); background: var(--bg-input);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      padding: 0 9px; outline: none; font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .num-input.has-prefix { padding-left: 22px; }
+    .num-input.has-suffix { padding-right: 26px; }
+    .num-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .num-input.rose-focus:focus { border-color: var(--rose); box-shadow: 0 0 0 3px var(--rose-soft); }
+
+    .select-full {
+      width: 100%; height: 36px; font-family: inherit; font-size: 0.83rem; font-weight: 600;
+      color: var(--text-main); background: var(--bg-input);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      padding: 0 10px; cursor: pointer; outline: none;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 5px; border-radius: 999px;
+      background: var(--border-strong); outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--primary); border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: pointer;
+    }
+    input[type="range"].rose-slider::-webkit-slider-thumb { background: var(--rose); }
+    input[type="range"].amber-slider::-webkit-slider-thumb { background: var(--amber); }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--primary); border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: pointer;
+    }
+    input[type="range"].rose-slider::-moz-range-thumb { background: var(--rose); }
+    input[type="range"].amber-slider::-moz-range-thumb { background: var(--amber); }
+
+    .checkbox-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 0.78rem; font-weight: 600; color: var(--text-main);
+      cursor: pointer; margin-top: 8px; line-height: 1.35;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 16px; height: 16px; margin-top: 1px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       RIGHT COLUMN: KPIs, MILESTONES, CHART
+       ===================================================================== */
+    .right-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: 1fr; gap: 12px;
+    }
+    @media (min-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1220px) { .kpi-grid { grid-template-columns: repeat(5, 1fr); } }
+
+    .kpi-grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .kpi-grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+    }
+    .kpi-card.hero {
+      background: linear-gradient(135deg, var(--primary-grad-1), var(--primary-grad-2));
+      border-color: transparent; color: #fff;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
+    }
+    .kpi-card.real { border-color: var(--emerald-border); }
+    .kpi-card.tax { border-color: var(--amber-border); }
+    .kpi-card.rose { border-color: var(--rose-border); }
+    .kpi-label {
+      font-size: 0.67rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.045em; color: var(--text-muted); margin-bottom: 6px;
+    }
+    .kpi-card.hero .kpi-label { color: rgba(255,255,255,0.85); }
+    .kpi-card.real .kpi-label { color: var(--emerald); }
+    .kpi-card.tax .kpi-label { color: var(--amber); }
+    .kpi-card.rose .kpi-label { color: var(--rose); }
+    .kpi-value {
+      font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums; word-break: break-word; line-height: 1.2;
+    }
+    .kpi-value.lg { font-size: 1.5rem; }
+    .kpi-card.real .kpi-value { color: var(--emerald); }
+    .kpi-card.rose .kpi-value { color: var(--rose); }
+    .kpi-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 5px; }
+    .kpi-card.hero .kpi-sub { color: rgba(255,255,255,0.85); }
+
+    /* Milestone Strip */
+    .milestone-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .milestone-title {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted); margin-right: 4px;
+    }
+    .milestone-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.73rem; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--emerald-soft); color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+    .milestone-badge.primary {
+      background: var(--primary-soft); color: var(--primary);
+      border-color: rgba(79,70,229,0.28);
+    }
+    .milestone-badge.empty {
+      background: var(--bg-subtle); color: var(--text-muted); border-color: var(--border);
+    }
+
+    /* =====================================================================
+       NATIVE SVG CHART ENGINE
+       ===================================================================== */
+    .chart-header {
+      display: flex; flex-wrap: wrap; align-items: flex-start;
+      justify-content: space-between; gap: 10px; margin-bottom: 10px;
+    }
+    .chart-header h2 { font-size: 0.94rem; font-weight: 700; }
+    .chart-header p { font-size: 0.73rem; color: var(--text-muted); margin-top: 2px; }
+
+    .segmented {
+      display: inline-flex; padding: 3px;
+      background: var(--bg-subtle); border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      font-family: inherit; font-size: 0.74rem; font-weight: 600;
+      padding: 5px 11px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--bg-card); color: var(--primary); box-shadow: var(--shadow-sm);
+    }
+    .chart-legend {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 8px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 14px; height: 3px; border-radius: 2px; }
+    .legend-swatch.dashed {
+      height: 0; border-top: 2.5px dashed; background: transparent !important;
+    }
+    .legend-swatch.box { width: 10px; height: 10px; border-radius: 3px; }
+
+    .chart-stage { position: relative; width: 100%; height: 310px; user-select: none; }
+    .chart-stage svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+    .chart-tooltip {
+      position: absolute; pointer-events: none;
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); padding: 10px 12px;
+      box-shadow: var(--shadow-md); font-size: 0.73rem; min-width: 210px;
+      z-index: 30; opacity: 0; transform: translate(-50%, -4px);
+      transition: opacity 0.1s ease;
+    }
+    .chart-tooltip.visible { opacity: 1; }
+    .tooltip-title {
+      font-weight: 800; margin-bottom: 5px; padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between;
+    }
+    .tooltip-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-top: 3px; font-variant-numeric: tabular-nums;
+    }
+    .tooltip-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
+    .tooltip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* =====================================================================
+       SCENARIO A / B COMPARISON & DATA TABLES
+       ===================================================================== */
+    .scenario-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 16px;
+    }
+    .table-card { margin-top: 16px; padding: 0; overflow: hidden; }
+    .table-head-bar {
+      padding: 13px 18px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer;
+    }
+    .table-head-bar h2 { font-size: 0.92rem; font-weight: 700; }
+    .table-scroll { overflow-x: auto; max-height: 430px; overflow-y: auto; }
+    .table-scroll.collapsed { display: none; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.80rem; text-align: left; }
+    thead th {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--bg-subtle); color: var(--text-muted);
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    tbody tr:hover { background: var(--bg-subtle); }
+    .text-right { text-align: right; }
+    .text-emerald { color: var(--emerald); font-weight: 700; }
+    .text-rose { color: var(--rose); font-weight: 700; }
+    .text-amber { color: var(--amber); font-weight: 600; }
+    .font-bold { font-weight: 700; }
+
+    .note-box {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 14px;
+      font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;
+    }
+    .note-box strong { color: var(--text-main); }
+
+    /* =====================================================================
+       TOAST & PRINT
+       ===================================================================== */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #0f172a; color: #f8fafc;
+      padding: 10px 16px; border-radius: var(--radius-sm);
+      font-size: 0.8rem; font-weight: 600; box-shadow: var(--shadow-md);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: all 0.2s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
+      .card, .header, .kpi-card { box-shadow: none !important; break-inside: avoid; }
+      .table-scroll { max-height: none !important; overflow: visible !important; }
+      .main-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- TOP HEADER BAR -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1>Portable Finance &amp; Investment Planner</h1>
+          <p>Offline Compounding, Inflation, Taxes, Step-Up SIP, Goal-Seek &amp; SWP Suite</p>
+        </div>
+      </div>
+
+      <div class="header-actions no-print">
+        <select id="currencySelect" class="select-pill" aria-label="Select Currency">
+          <option value="INR" selected>₹ INR</option>
+          <option value="USD">$ USD</option>
+          <option value="EUR">€ EUR</option>
+          <option value="GBP">£ GBP</option>
+        </select>
+        <button type="button" id="copyLinkBtn" class="btn" title="Copy shareable URL with current inputs">Copy Link</button>
+        <button type="button" id="resetBtn" class="btn" title="Reset inputs to defaults">Reset</button>
+        <button type="button" id="exportCsvBtn" class="btn btn-primary" title="Export Year-by-Year CSV">Export CSV</button>
+        <button type="button" id="printBtn" class="btn" title="Print Report">Print</button>
+        <button type="button" id="themeToggle" class="btn btn-icon" aria-label="Toggle Theme" title="Toggle Dark/Light Mode">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3 INTERACTIVE MODE TABS -->
+    <nav class="mode-tabs no-print" role="tablist" aria-label="Planner Modes">
+      <button type="button" class="mode-tab active" data-tab="growth" role="tab" aria-selected="true">
+        1. Growth Planner
+      </button>
+      <button type="button" class="mode-tab" data-tab="goalseek" role="tab" aria-selected="false">
+        2. Goal-Seek (Reverse)
+      </button>
+      <button type="button" class="mode-tab" data-tab="swp" role="tab" aria-selected="false">
+        3. SWP / Withdrawal
+      </button>
+    </nav>
+
+    <!-- =================================================================
+         TAB 1: GROWTH PLANNER
+         ================================================================= -->
+    <div id="tab-growth" class="tab-panel active" role="tabpanel">
+      <div class="main-grid">
+        <!-- LEFT INPUTS -->
+        <aside class="card" aria-label="Growth Planner Inputs">
+          <div class="card-title">
+            <span>Accumulation Inputs</span>
+            <span class="badge">Auto-Saved</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gInitialInput" class="control-label">Initial Investment</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="gInitialInput" class="num-input has-prefix" min="0" max="500000000" step="1000" value="100000" />
+              </div>
+            </div>
+            <input type="range" id="gInitialSlider" min="0" max="5000000" step="10000" value="100000" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gMonthlyInput" class="control-label">Monthly SIP</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="gMonthlyInput" class="num-input has-prefix" min="0" max="5000000" step="500" value="15000" />
+              </div>
+            </div>
+            <input type="range" id="gMonthlySlider" min="0" max="200000" step="1000" value="15000" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gStepUpInput" class="control-label">Annual Step-Up SIP</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gStepUpInput" class="num-input has-suffix" min="0" max="25" step="0.5" value="5" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gStepUpSlider" min="0" max="25" step="0.5" value="5" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gRateInput" class="control-label">Expected Annual Return</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gRateInput" class="num-input has-suffix" min="0" max="30" step="0.1" value="12" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gRateSlider" min="0" max="30" step="0.1" value="12" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gYearsInput" class="control-label">Time Horizon (Years)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gYearsInput" class="num-input has-suffix" min="1" max="50" step="1" value="15" />
+                <span class="input-affix suffix">Yr</span>
+              </div>
+            </div>
+            <input type="range" id="gYearsSlider" min="1" max="50" step="1" value="15" />
+          </div>
+
+          <div class="control-group">
+            <label for="gFreqSelect" class="control-label" style="margin-bottom:6px;display:block;">Compounding Frequency</label>
+            <select id="gFreqSelect" class="select-full">
+              <option value="12" selected>Monthly (12× / yr)</option>
+              <option value="4">Quarterly (4× / yr)</option>
+              <option value="1">Annually (1× / yr)</option>
+            </select>
+          </div>
+
+          <div class="section-tag">
+            <span>Inflation, Fees &amp; Taxes</span>
+            <span class="badge badge-rose">Real World</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gInflationInput" class="control-label">Average Inflation</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gInflationInput" class="num-input has-suffix rose-focus" min="0" max="20" step="0.1" value="6" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gInflationSlider" class="rose-slider" min="0" max="20" step="0.1" value="6" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gFeeInput" class="control-label">Expense Ratio / Fee Drag</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gFeeInput" class="num-input has-suffix" min="0" max="3" step="0.05" value="0.5" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gFeeSlider" class="amber-slider" min="0" max="3" step="0.05" value="0.5" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gTaxInput" class="control-label">Capital Gains Tax</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gTaxInput" class="num-input has-suffix" min="0" max="40" step="0.5" value="12.5" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gTaxSlider" class="amber-slider" min="0" max="40" step="0.5" value="12.5" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gExemptionInput" class="control-label">Tax-Free Exemption</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="gExemptionInput" class="num-input has-prefix" min="0" max="100000000" step="5000" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-tag"><span>Chart Overlays</span></div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkScenarios" checked />
+            <span>Show 3-Line Scenario Overlay (Conservative −3% / Base / Optimistic +3%)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkInfCost" checked />
+            <span>Show Inflation-Adjusted Cost Line</span>
+          </label>
+        </aside>
+
+        <!-- RIGHT OUTPUTS -->
+        <main class="right-col">
+          <!-- KPI Cards -->
+          <section class="kpi-grid" aria-label="Growth Planner KPIs">
+            <div class="kpi-card hero">
+              <div class="kpi-label">Nominal Value (Post-Fee)</div>
+              <div id="gKpiNominal" class="kpi-value">₹0</div>
+              <div id="gKpiNominalSub" class="kpi-sub">0.00× invested</div>
+            </div>
+            <div class="kpi-card tax">
+              <div class="kpi-label">Post-Tax Nominal</div>
+              <div id="gKpiPostTax" class="kpi-value">₹0</div>
+              <div id="gKpiTaxSub" class="kpi-sub">Tax deducted: ₹0</div>
+            </div>
+            <div class="kpi-card real">
+              <div class="kpi-label">Real Value (Today's)</div>
+              <div id="gKpiReal" class="kpi-value">₹0</div>
+              <div id="gKpiRealSub" class="kpi-sub">Post-tax, post-inflation</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Invested</div>
+              <div id="gKpiInvested" class="kpi-value">₹0</div>
+              <div id="gKpiInvestedSub" class="kpi-sub">Includes step-ups</div>
+            </div>
+            <div class="kpi-card rose">
+              <div class="kpi-label">Fisher Real Return</div>
+              <div id="gKpiFisher" class="kpi-value">0.00%</div>
+              <div id="gKpiFisherSub" class="kpi-sub">Net of fees &amp; inflation</div>
+            </div>
+          </section>
+
+          <!-- Milestone Strip -->
+          <div class="milestone-strip" id="milestoneStrip" aria-label="Key Milestones">
+            <span class="milestone-title">Milestones:</span>
+          </div>
+
+          <!-- Chart Card -->
+          <section class="card" aria-label="Growth Chart">
+            <div class="chart-header">
+              <div>
+                <h2 id="gChartTitle">Nominal vs. Real Growth Over Time</h2>
+                <p id="gChartSub">Hover over the chart to inspect exact annual figures</p>
+              </div>
+              <div class="segmented no-print" role="tablist">
+                <button type="button" id="gBtnLine" class="seg-btn active">Nominal vs. Real</button>
+                <button type="button" id="gBtnBar" class="seg-btn">Invested vs. Gains</button>
+              </div>
+            </div>
+            <div id="gChartLegend" class="chart-legend"></div>
+            <div class="chart-stage" id="gChartStage">
+              <svg id="gChartSvg" role="img" aria-label="Growth Planner Interactive Chart"></svg>
+              <div id="gChartTooltip" class="chart-tooltip"></div>
+            </div>
+          </section>
+
+          <!-- Scenario A/B Save Bar -->
+          <div class="scenario-bar no-print">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" id="saveScenarioABtn" class="btn btn-emerald">Save as Scenario A</button>
+              <button type="button" id="saveScenarioBBtn" class="btn btn-violet">Save as Scenario B</button>
+              <button type="button" id="clearScenariosBtn" class="btn" style="display:none;">Clear Scenarios</button>
+            </div>
+            <button type="button" id="sendToSwpBtn" class="btn btn-sm">Send Real Corpus to SWP →</button>
+          </div>
+
+          <!-- Scenario A/B Comparison Table -->
+          <section id="scenarioCompareCard" class="card table-card" style="display:none;margin-top:0;">
+            <div class="table-head-bar" style="cursor:default;">
+              <h2>Scenario A / B Side-by-Side Comparison</h2>
+            </div>
+            <div class="table-scroll">
+              <table id="scenarioCompareTable"></table>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Year-by-Year Schedule Table -->
+      <section class="card table-card" aria-label="Year-by-Year Schedule">
+        <div class="table-head-bar" id="gTableToggle">
+          <h2>Year-by-Year Growth, Fee, Tax &amp; Inflation Schedule</h2>
+          <span id="gTableToggleLbl" class="no-print" style="font-size:0.78rem;font-weight:700;color:var(--primary);">Collapse ▲</span>
+        </div>
+        <div class="table-scroll" id="gTableScroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="text-right">Annual SIP</th>
+                <th class="text-right">Total Invested</th>
+                <th class="text-right">Nominal (Post-Fee)</th>
+                <th class="text-right">Fee Drag</th>
+                <th class="text-right">Inflation Factor</th>
+                <th class="text-right">Real Value (Today's)</th>
+                <th class="text-right">Real Net Gain</th>
+              </tr>
+            </thead>
+            <tbody id="gScheduleBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================
+         TAB 2: GOAL-SEEK (REVERSE CALCULATOR)
+         ================================================================= -->
+    <div id="tab-goalseek" class="tab-panel" role="tabpanel">
+      <div class="main-grid">
+        <aside class="card">
+          <div class="card-title"><span>Goal-Seek Inputs</span></div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gsTargetInput" class="control-label">Target (Today's Money)</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="gsTargetInput" class="num-input has-prefix" min="10000" max="1000000000" step="50000" value="10000000" />
+              </div>
+            </div>
+            <input type="range" id="gsTargetSlider" min="100000" max="50000000" step="100000" value="10000000" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gsYearsInput" class="control-label">Time Horizon (Years)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gsYearsInput" class="num-input has-suffix" min="1" max="50" step="1" value="15" />
+                <span class="input-affix suffix">Yr</span>
+              </div>
+            </div>
+            <input type="range" id="gsYearsSlider" min="1" max="50" step="1" value="15" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gsInitialInput" class="control-label">Initial Amount Available</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="gsInitialInput" class="num-input has-prefix" min="0" max="500000000" step="10000" value="500000" />
+              </div>
+            </div>
+            <input type="range" id="gsInitialSlider" min="0" max="10000000" step="50000" value="500000" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gsRateInput" class="control-label">Expected Return (% p.a.)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gsRateInput" class="num-input has-suffix" min="0" max="30" step="0.1" value="12" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gsRateSlider" min="0" max="30" step="0.1" value="12" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gsInflationInput" class="control-label">Average Inflation (% p.a.)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gsInflationInput" class="num-input has-suffix rose-focus" min="0" max="20" step="0.1" value="6" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gsInflationSlider" class="rose-slider" min="0" max="20" step="0.1" value="6" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="gsStepUpInput" class="control-label">Annual Step-Up SIP (%)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="gsStepUpInput" class="num-input has-suffix" min="0" max="25" step="0.5" value="5" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="gsStepUpSlider" min="0" max="25" step="0.5" value="5" />
+          </div>
+        </aside>
+
+        <main class="right-col">
+          <div class="kpi-grid-3">
+            <div class="kpi-card hero">
+              <div class="kpi-label">Required Starting Monthly SIP</div>
+              <div id="gsKpiSip" class="kpi-value lg">₹0</div>
+              <div id="gsKpiSipSub" class="kpi-sub">Stepping up 5%/yr</div>
+            </div>
+            <div class="kpi-card real">
+              <div class="kpi-label">Nominal Future Target Needed</div>
+              <div id="gsKpiNominalTarget" class="kpi-value lg">₹0</div>
+              <div id="gsKpiInflationMult" class="kpi-sub">Inflation factor: 1.00×</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Estimated Total Out-of-Pocket</div>
+              <div id="gsKpiTotalInvested" class="kpi-value lg">₹0</div>
+              <div id="gsKpiInitialFuture" class="kpi-sub">Initial grows to: ₹0</div>
+            </div>
+          </div>
+
+          <div class="note-box" id="gsSummaryBox">
+            Adjust the inputs on the left to calculate the exact starting monthly SIP needed to reach your inflation-adjusted financial goal.
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         TAB 3: SWP / WITHDRAWAL (DECUMULATION)
+         ================================================================= -->
+    <div id="tab-swp" class="tab-panel" role="tabpanel">
+      <div class="main-grid">
+        <aside class="card">
+          <div class="card-title">
+            <span>SWP / Withdrawal Inputs</span>
+            <button type="button" id="swpPullBtn" class="btn btn-sm">Sync from Tab 1</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="swpCorpusInput" class="control-label">Starting Corpus</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="swpCorpusInput" class="num-input has-prefix" min="0" max="1000000000" step="50000" value="10000000" />
+              </div>
+            </div>
+            <input type="range" id="swpCorpusSlider" min="100000" max="100000000" step="100000" value="10000000" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="swpWithdrawInput" class="control-label">Monthly Withdrawal (Today's)</label>
+              <div class="num-input-wrap">
+                <span class="input-affix prefix currency-symbol">₹</span>
+                <input type="number" id="swpWithdrawInput" class="num-input has-prefix" min="0" max="5000000" step="1000" value="50000" />
+              </div>
+            </div>
+            <input type="range" id="swpWithdrawSlider" min="0" max="500000" step="2000" value="50000" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="swpInflationInput" class="control-label">Inflation (% p.a.)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="swpInflationInput" class="num-input has-suffix rose-focus" min="0" max="20" step="0.1" value="6" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="swpInflationSlider" class="rose-slider" min="0" max="20" step="0.1" value="6" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="swpReturnInput" class="control-label">Post-Retirement Return</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="swpReturnInput" class="num-input has-suffix" min="0" max="25" step="0.1" value="8" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="swpReturnSlider" min="0" max="25" step="0.1" value="8" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="swpTaxInput" class="control-label">Tax on Withdrawals (%)</label>
+              <div class="num-input-wrap compact">
+                <input type="number" id="swpTaxInput" class="num-input has-suffix" min="0" max="40" step="0.5" value="10" />
+                <span class="input-affix suffix">%</span>
+              </div>
+            </div>
+            <input type="range" id="swpTaxSlider" class="amber-slider" min="0" max="40" step="0.5" value="10" />
+          </div>
+        </aside>
+
+        <main class="right-col">
+          <div class="kpi-grid-3">
+            <div class="kpi-card hero">
+              <div class="kpi-label">Corpus Longevity</div>
+              <div id="swpKpiYears" class="kpi-value lg">0 Years</div>
+              <div id="swpKpiStatus" class="kpi-sub">Simulating up to 40 years</div>
+            </div>
+            <div class="kpi-card real">
+              <div class="kpi-label">Ending Balance (Nominal)</div>
+              <div id="swpKpiEnd" class="kpi-value lg">₹0</div>
+              <div id="swpKpiEndSub" class="kpi-sub">After 40 years or depletion</div>
+            </div>
+            <div class="kpi-card tax">
+              <div class="kpi-label">Total Net Withdrawn</div>
+              <div id="swpKpiTotalWithdrawn" class="kpi-value lg">₹0</div>
+              <div id="swpKpiGrossSub" class="kpi-sub">Gross incl. tax: ₹0</div>
+            </div>
+          </div>
+
+          <section class="card">
+            <div class="chart-header">
+              <div>
+                <h2>Remaining Corpus Drawdown (Up to 40 Years)</h2>
+                <p>Tracks remaining balance while monthly withdrawals grow annually with inflation</p>
+              </div>
+            </div>
+            <div class="chart-stage" id="swpChartStage">
+              <svg id="swpChartSvg" role="img" aria-label="SWP Remaining Corpus Chart"></svg>
+              <div id="swpChartTooltip" class="chart-tooltip"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <section class="card table-card">
+        <div class="table-head-bar" style="cursor:default;">
+          <h2>SWP Year-by-Year Drawdown Schedule</h2>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="text-right">Monthly Draw (Net)</th>
+                <th class="text-right">Annual Gross Draw</th>
+                <th class="text-right">Investment Return</th>
+                <th class="text-right">Ending Balance</th>
+              </tr>
+            </thead>
+            <tbody id="swpScheduleBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         CONSTANTS & STATE
+         ------------------------------------------------------------------- */
+      const STORAGE_KEY = 'portable_finance_planner_v2';
+      const CURRENCY_META = {
+        INR: { symbol: '₹', locale: 'en-IN', code: 'INR' },
+        USD: { symbol: '$', locale: 'en-US', code: 'USD' },
+        EUR: { symbol: '€', locale: 'en-IE', code: 'EUR' },
+        GBP: { symbol: '£', locale: 'en-GB', code: 'GBP' }
+      };
+
+      const DEFAULTS = {
+        currency: 'INR',
+        theme: 'light',
+        gInitial: 100000, gMonthly: 15000, gStepUp: 5, gRate: 12, gYears: 15, gFreq: 12,
+        gInflation: 6, gFee: 0.5, gTax: 12.5, gExemption: 0,
+        chkScenarios: true, chkInfCost: true,
+        gsTarget: 10000000, gsYears: 15, gsInitial: 500000, gsRate: 12, gsInflation: 6, gsStepUp: 5,
+        swpCorpus: 10000000, swpWithdraw: 50000, swpInflation: 6, swpReturn: 8, swpTax: 10
+      };
+
+      let state = {
+        activeTab: 'growth',
+        gChartMode: 'line',
+        gSchedule: [],
+        gConservative: [],
+        gOptimistic: [],
+        gSummary: null,
+        swpSchedule: [],
+        swpTouched: false,
+        scenarioA: null,
+        scenarioB: null,
+        gTableCollapsed: false
+      };
+
+      const el = {};
+      function $(id) { return document.getElementById(id); }
+
+      function cacheDOM() {
+        const ids = [
+          'currencySelect','copyLinkBtn','resetBtn','exportCsvBtn','printBtn','themeToggle','themeIcon',
+          'gInitialInput','gInitialSlider','gMonthlyInput','gMonthlySlider','gStepUpInput','gStepUpSlider',
+          'gRateInput','gRateSlider','gYearsInput','gYearsSlider','gFreqSelect',
+          'gInflationInput','gInflationSlider','gFeeInput','gFeeSlider','gTaxInput','gTaxSlider','gExemptionInput',
+          'chkScenarios','chkInfCost',
+          'gKpiNominal','gKpiNominalSub','gKpiPostTax','gKpiTaxSub','gKpiReal','gKpiRealSub',
+          'gKpiInvested','gKpiInvestedSub','gKpiFisher','gKpiFisherSub','milestoneStrip',
+          'gChartTitle','gChartSub','gBtnLine','gBtnBar','gChartLegend','gChartStage','gChartSvg','gChartTooltip',
+          'saveScenarioABtn','saveScenarioBBtn','clearScenariosBtn','sendToSwpBtn',
+          'scenarioCompareCard','scenarioCompareTable',
+          'gTableToggle','gTableToggleLbl','gTableScroll','gScheduleBody',
+          'gsTargetInput','gsTargetSlider','gsYearsInput','gsYearsSlider','gsInitialInput','gsInitialSlider',
+          'gsRateInput','gsRateSlider','gsInflationInput','gsInflationSlider','gsStepUpInput','gsStepUpSlider',
+          'gsKpiSip','gsKpiSipSub','gsKpiNominalTarget','gsKpiInflationMult','gsKpiTotalInvested','gsKpiInitialFuture','gsSummaryBox',
+          'swpPullBtn','swpCorpusInput','swpCorpusSlider','swpWithdrawInput','swpWithdrawSlider',
+          'swpInflationInput','swpInflationSlider','swpReturnInput','swpReturnSlider','swpTaxInput','swpTaxSlider',
+          'swpKpiYears','swpKpiStatus','swpKpiEnd','swpKpiEndSub','swpKpiTotalWithdrawn','swpKpiGrossSub',
+          'swpChartStage','swpChartSvg','swpChartTooltip','swpScheduleBody',
+          'toast'
+        ];
+        ids.forEach(function (id) { el[id] = $(id); });
+      }
+
+      /* -------------------------------------------------------------------
+         HELPERS: FORMATTING, TOAST, SVG
+         ------------------------------------------------------------------- */
+      function getCur() { return CURRENCY_META[el.currencySelect.value] || CURRENCY_META.INR; }
+
+      function fmt(val, compact) {
+        const cur = getCur();
+        const safe = Number.isFinite(val) ? val : 0;
+        const abs = Math.abs(safe);
+        const sign = safe < 0 ? '-' : '';
+        if (compact) {
+          if (cur.code === 'INR') {
+            if (abs >= 1e7) return sign + cur.symbol + (abs / 1e7).toFixed(2) + 'Cr';
+            if (abs >= 1e5) return sign + cur.symbol + (abs / 1e5).toFixed(1) + 'L';
+            if (abs >= 1e3) return sign + cur.symbol + (abs / 1e3).toFixed(0) + 'k';
+            return sign + cur.symbol + Math.round(abs);
+          } else {
+            if (abs >= 1e9) return sign + cur.symbol + (abs / 1e9).toFixed(2) + 'B';
+            if (abs >= 1e6) return sign + cur.symbol + (abs / 1e6).toFixed(2) + 'M';
+            if (abs >= 1e3) return sign + cur.symbol + (abs / 1e3).toFixed(0) + 'k';
+            return sign + cur.symbol + Math.round(abs);
+          }
+        }
+        try {
+          return new Intl.NumberFormat(cur.locale, { style: 'currency', currency: cur.code, maximumFractionDigits: 0 }).format(Math.round(safe));
+        } catch (e) {
+          return sign + cur.symbol + Math.round(abs).toLocaleString();
+        }
+      }
+
+      function updateCurrencySymbols() {
+        const sym = getCur().symbol;
+        document.querySelectorAll('.currency-symbol').forEach(function (n) { n.textContent = sym; });
+      }
+
+      let toastTimer = null;
+      function toast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2400);
+      }
+
+      function svgEl(tag, attrs) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        if (attrs) Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+        return node;
+      }
+
+      function num(inputEl, fallback) {
+        const v = parseFloat(inputEl.value);
+        return Number.isFinite(v) ? v : (fallback || 0);
+      }
+
+      /* -------------------------------------------------------------------
+         PERSISTENCE: LOCALSTORAGE & URL HASH
+         ------------------------------------------------------------------- */
+      function collectConfig() {
+        return {
+          currency: el.currencySelect.value,
+          theme: document.documentElement.getAttribute('data-theme') || 'light',
+          gInitial: num(el.gInitialInput), gMonthly: num(el.gMonthlyInput), gStepUp: num(el.gStepUpInput),
+          gRate: num(el.gRateInput), gYears: num(el.gYearsInput, 15), gFreq: parseInt(el.gFreqSelect.value, 10) || 12,
+          gInflation: num(el.gInflationInput), gFee: num(el.gFeeInput), gTax: num(el.gTaxInput), gExemption: num(el.gExemptionInput),
+          chkScenarios: el.chkScenarios.checked, chkInfCost: el.chkInfCost.checked,
+          gsTarget: num(el.gsTargetInput), gsYears: num(el.gsYearsInput, 15), gsInitial: num(el.gsInitialInput),
+          gsRate: num(el.gsRateInput), gsInflation: num(el.gsInflationInput), gsStepUp: num(el.gsStepUpInput),
+          swpCorpus: num(el.swpCorpusInput), swpWithdraw: num(el.swpWithdrawInput),
+          swpInflation: num(el.swpInflationInput), swpReturn: num(el.swpReturnInput), swpTax: num(el.swpTaxInput)
+        };
+      }
+
+      function applyConfig(cfg) {
+        if (!cfg) return;
+        const setPair = function (inp, sld, val) {
+          if (val === undefined || val === null) return;
+          inp.value = val;
+          if (sld) sld.value = Math.max(parseFloat(sld.min), Math.min(parseFloat(sld.max), val));
+        };
+        if (cfg.currency && CURRENCY_META[cfg.currency]) el.currencySelect.value = cfg.currency;
+        if (cfg.theme === 'dark' || cfg.theme === 'light') {
+          document.documentElement.setAttribute('data-theme', cfg.theme);
+          el.themeIcon.textContent = cfg.theme === 'dark' ? '☀️' : '🌙';
+        }
+        setPair(el.gInitialInput, el.gInitialSlider, cfg.gInitial);
+        setPair(el.gMonthlyInput, el.gMonthlySlider, cfg.gMonthly);
+        setPair(el.gStepUpInput, el.gStepUpSlider, cfg.gStepUp);
+        setPair(el.gRateInput, el.gRateSlider, cfg.gRate);
+        setPair(el.gYearsInput, el.gYearsSlider, cfg.gYears);
+        if (cfg.gFreq) el.gFreqSelect.value = String(cfg.gFreq);
+        setPair(el.gInflationInput, el.gInflationSlider, cfg.gInflation);
+        setPair(el.gFeeInput, el.gFeeSlider, cfg.gFee);
+        setPair(el.gTaxInput, el.gTaxSlider, cfg.gTax);
+        if (cfg.gExemption !== undefined) el.gExemptionInput.value = cfg.gExemption;
+        if (typeof cfg.chkScenarios === 'boolean') el.chkScenarios.checked = cfg.chkScenarios;
+        if (typeof cfg.chkInfCost === 'boolean') el.chkInfCost.checked = cfg.chkInfCost;
+
+        setPair(el.gsTargetInput, el.gsTargetSlider, cfg.gsTarget);
+        setPair(el.gsYearsInput, el.gsYearsSlider, cfg.gsYears);
+        setPair(el.gsInitialInput, el.gsInitialSlider, cfg.gsInitial);
+        setPair(el.gsRateInput, el.gsRateSlider, cfg.gsRate);
+        setPair(el.gsInflationInput, el.gsInflationSlider, cfg.gsInflation);
+        setPair(el.gsStepUpInput, el.gsStepUpSlider, cfg.gsStepUp);
+
+        setPair(el.swpCorpusInput, el.swpCorpusSlider, cfg.swpCorpus);
+        setPair(el.swpWithdrawInput, el.swpWithdrawSlider, cfg.swpWithdraw);
+        setPair(el.swpInflationInput, el.swpInflationSlider, cfg.swpInflation);
+        setPair(el.swpReturnInput, el.swpReturnSlider, cfg.swpReturn);
+        setPair(el.swpTaxInput, el.swpTaxSlider, cfg.swpTax);
+        updateCurrencySymbols();
+      }
+
+      function saveLocal() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collectConfig())); } catch (e) {}
+      }
+
+      function loadInitialState() {
+        // 1. Try URL hash first
+        try {
+          if (window.location.hash && window.location.hash.length > 2) {
+            const raw = decodeURIComponent(window.location.hash.slice(1));
+            const parsed = JSON.parse(atob(raw));
+            applyConfig(parsed);
+            return;
+          }
+        } catch (e) {}
+        // 2. Fallback to localStorage
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) applyConfig(JSON.parse(saved));
+        } catch (e) {}
+      }
+
+      function copyShareLink() {
+        try {
+          const encoded = encodeURIComponent(btoa(JSON.stringify(collectConfig())));
+          const url = window.location.href.split('#')[0] + '#' + encoded;
+          window.history.replaceState(null, '', '#' + encoded);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () { toast('Shareable link copied!'); }).catch(function () { fallbackCopy(url); });
+          } else {
+            fallbackCopy(url);
+          }
+        } catch (e) { toast('Could not encode link'); }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('Shareable link copied!'); } catch (e) { toast('Link updated in address bar'); }
+        document.body.removeChild(ta);
+      }
+
+      /* -------------------------------------------------------------------
+         TAB 1: GROWTH PLANNER ENGINE
+         ------------------------------------------------------------------- */
+      function runSimulation(params, rateOverridePct) {
+        const initial = Math.max(0, params.initial);
+        const baseMonthly = Math.max(0, params.monthly);
+        const stepUp = Math.max(0, params.stepUp) / 100;
+        const grossRatePct = Math.max(0, rateOverridePct);
+        const feePct = Math.max(0, params.fee);
+        const netAnnualRate = Math.max(0, grossRatePct - feePct) / 100;
+        const grossAnnualRate = grossRatePct / 100;
+        const inflationRate = Math.max(0, params.inflation) / 100;
+        const taxRate = Math.max(0, Math.min(100, params.tax)) / 100;
+        const exemption = Math.max(0, params.exemption);
+        const freq = Math.max(1, params.freq);
+        const years = Math.max(1, Math.min(50, Math.round(params.years)));
+
+        const mRateNet = netAnnualRate === 0 ? 0 : Math.pow(1 + netAnnualRate / freq, freq / 12) - 1;
+        const mRateGross = grossAnnualRate === 0 ? 0 : Math.pow(1 + grossAnnualRate / freq, freq / 12) - 1;
+
+        let balNet = initial, balGross = initial, invested = initial;
+        const rows = [];
+
+        for (let y = 1; y <= years; y++) {
+          const curMonthly = baseMonthly * Math.pow(1 + stepUp, y - 1);
+          const annualSip = curMonthly * 12;
+          for (let m = 1; m <= 12; m++) {
+            balNet += curMonthly;
+            balGross += curMonthly;
+            invested += curMonthly;
+            if (mRateNet > 0) balNet *= (1 + mRateNet);
+            if (mRateGross > 0) balGross *= (1 + mRateGross);
+          }
+          const feeDrag = Math.max(0, balGross - balNet);
+          const gain = Math.max(0, balNet - invested);
+          const taxableGain = Math.max(0, gain - exemption);
+          const tax = taxableGain * taxRate;
+          const postTaxNominal = balNet - tax;
+          const infFactor = Math.pow(1 + inflationRate, y);
+          const realValue = postTaxNominal / infFactor;
+          const realNetGain = realValue - invested;
+          const costEquiv = invested * infFactor;
+
+          rows.push({
+            year: y, annualSip, invested, nominal: balNet, grossNominal: balGross,
+            feeDrag, gain, tax, postTaxNominal, infFactor, realValue, realNetGain, costEquiv
+          });
+        }
+        return rows;
+      }
+
+      function calculateGrowth() {
+        const params = {
+          initial: num(el.gInitialInput), monthly: num(el.gMonthlyInput),
+          stepUp: num(el.gStepUpInput), rate: num(el.gRateInput),
+          years: num(el.gYearsInput, 15), freq: parseInt(el.gFreqSelect.value, 10) || 12,
+          inflation: num(el.gInflationInput), fee: num(el.gFeeInput),
+          tax: num(el.gTaxInput), exemption: num(el.gExemptionInput)
+        };
+
+        state.gSchedule = runSimulation(params, params.rate);
+        state.gConservative = runSimulation(params, Math.max(0, params.rate - 3));
+        state.gOptimistic = runSimulation(params, Math.min(40, params.rate + 3));
+
+        const last = state.gSchedule[state.gSchedule.length - 1];
+        const netRate = Math.max(0, params.rate - params.fee) / 100;
+        const infRate = Math.max(0, params.inflation) / 100;
+        const fisher = ((1 + netRate) / (1 + infRate) - 1) * 100;
+
+        state.gSummary = { params, last, fisher };
+
+        // KPI Cards
+        el.gKpiNominal.textContent = fmt(last.nominal);
+        el.gKpiNominalSub.textContent = (last.invested > 0 ? (last.nominal / last.invested).toFixed(2) : '0.00') + '× invested';
+        el.gKpiPostTax.textContent = fmt(last.postTaxNominal);
+        el.gKpiTaxSub.textContent = 'Tax: ' + fmt(last.tax);
+        el.gKpiReal.textContent = fmt(last.realValue);
+        el.gKpiRealSub.textContent = 'Factor: ' + last.infFactor.toFixed(2) + '× CPI';
+        el.gKpiInvested.textContent = fmt(last.invested);
+        el.gKpiInvestedSub.textContent = 'Step-up: ' + params.stepUp + '%/yr';
+        el.gKpiFisher.textContent = (fisher > 0 ? '+' : '') + fisher.toFixed(2) + '%';
+        el.gKpiFisher.className = 'kpi-value ' + (fisher >= 0 ? 'text-emerald' : 'text-rose');
+
+        renderMilestones(state.gSchedule);
+        renderGrowthTable(state.gSchedule);
+        renderGrowthChart();
+        saveLocal();
+      }
+
+      function renderMilestones(rows) {
+        const badges = [];
+        const crossover = rows.find(function (r) { return r.gain > r.invested; });
+        if (crossover) badges.push('<span class="milestone-badge primary">Returns &gt; Invested: Yr ' + crossover.year + '</span>');
+
+        const cur = getCur().code;
+        const targets = cur === 'INR'
+          ? [{ v: 2500000, l: '₹25L' }, { v: 5000000, l: '₹50L' }, { v: 10000000, l: '₹1Cr' }, { v: 50000000, l: '₹5Cr' }]
+          : [{ v: 100000, l: getCur().symbol + '100k' }, { v: 500000, l: getCur().symbol + '500k' }, { v: 1000000, l: getCur().symbol + '1M' }, { v: 5000000, l: getCur().symbol + '5M' }];
+
+        targets.forEach(function (t) {
+          const hit = rows.find(function (r) { return r.nominal >= t.v; });
+          if (hit) badges.push('<span class="milestone-badge">' + t.l + ': Yr ' + hit.year + '</span>');
+        });
+
+        el.milestoneStrip.innerHTML = '<span class="milestone-title">Milestones:</span>' +
+          (badges.length ? badges.join('') : '<span class="milestone-badge empty">No major milestones crossed in this horizon</span>');
+      }
+
+      function renderGrowthTable(rows) {
+        el.gScheduleBody.innerHTML = rows.map(function (r) {
+          const gainCls = r.realNetGain >= 0 ? 'text-emerald' : 'text-rose';
+          return '<tr>' +
+            '<td class="font-bold">Year ' + r.year + '</td>' +
+            '<td class="text-right">' + fmt(r.annualSip) + '</td>' +
+            '<td class="text-right">' + fmt(r.invested) + '</td>' +
+            '<td class="text-right font-bold">' + fmt(r.nominal) + '</td>' +
+            '<td class="text-right text-amber">' + fmt(r.feeDrag) + '</td>' +
+            '<td class="text-right">' + r.infFactor.toFixed(2) + '×</td>' +
+            '<td class="text-right text-emerald">' + fmt(r.realValue) + '</td>' +
+            '<td class="text-right ' + gainCls + '">' + (r.realNetGain >= 0 ? '+' : '') + fmt(r.realNetGain) + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      /* -------------------------------------------------------------------
+         NATIVE SVG CHART ENGINE (GROWTH)
+         ------------------------------------------------------------------- */
+      function renderGrowthChart() {
+        const data = state.gSchedule;
+        if (!data || !data.length) return;
+        const svg = el.gChartSvg;
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        const rect = el.gChartStage.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width) || 640);
+        const height = Math.max(240, Math.floor(rect.height) || 310);
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+
+        const pad = { top: 18, right: 18, bottom: 32, left: 68 };
+        const plotW = Math.max(10, width - pad.left - pad.right);
+        const plotH = Math.max(10, height - pad.top - pad.bottom);
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+        const axisColor = isDark ? '#94a3b8' : '#64748b';
+
+        if (state.gChartMode === 'line') {
+          const showScen = el.chkScenarios.checked;
+          const showInf = el.chkInfCost.checked;
+          el.gChartTitle.textContent = 'Nominal vs. Real Growth Over Time';
+          el.gChartLegend.innerHTML =
+            '<span class="legend-item"><span class="legend-swatch" style="background:#4f46e5"></span>Nominal</span>' +
+            '<span class="legend-item"><span class="legend-swatch" style="background:#d97706"></span>Post-Tax</span>' +
+            '<span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span>Real (Today\'s)</span>' +
+            (showInf ? '<span class="legend-item"><span class="legend-swatch dashed" style="border-color:#f43f5e"></span>Inflation Cost</span>' : '') +
+            (showScen ? '<span class="legend-item"><span class="legend-swatch dashed" style="border-color:#8b5cf6"></span>±3% Scenarios</span>' : '') +
+            '<span class="legend-item"><span class="legend-swatch dashed" style="border-color:#64748b"></span>Invested</span>';
+
+          let maxVal = 0;
+          data.forEach(function (d, i) {
+            maxVal = Math.max(maxVal, d.nominal, d.postTaxNominal, d.realValue, d.invested);
+            if (showInf) maxVal = Math.max(maxVal, d.costEquiv);
+            if (showScen && state.gOptimistic[i]) maxVal = Math.max(maxVal, state.gOptimistic[i].nominal);
+          });
+          const yMax = maxVal > 0 ? maxVal * 1.08 : 100;
+          drawAxes(svg, data, yMax, pad, plotW, plotH, gridColor, axisColor, false);
+
+          const n = data.length;
+          const xP = function (i) { return n === 1 ? pad.left + plotW / 2 : pad.left + (i * plotW) / (n - 1); };
+          const yP = function (v) { return pad.top + plotH - (v / yMax) * plotH; };
+          const pathOf = function (arr, key) {
+            return arr.map(function (d, i) { return (i === 0 ? 'M' : 'L') + xP(i).toFixed(1) + ',' + yP(d[key]).toFixed(1); }).join(' ');
+          };
+
+          // Soft area under Nominal & Real
+          const base = pad.top + plotH;
+          svg.appendChild(svgEl('path', { d: pathOf(data, 'nominal') + ' L' + xP(n - 1).toFixed(1) + ',' + base + ' L' + xP(0).toFixed(1) + ',' + base + ' Z', fill: 'rgba(79,70,229,0.08)' }));
+          svg.appendChild(svgEl('path', { d: pathOf(data, 'realValue') + ' L' + xP(n - 1).toFixed(1) + ',' + base + ' L' + xP(0).toFixed(1) + ',' + base + ' Z', fill: 'rgba(16,185,129,0.09)' }));
+
+          if (showScen) {
+            svg.appendChild(svgEl('path', { d: pathOf(state.gOptimistic, 'nominal'), fill: 'none', stroke: '#8b5cf6', 'stroke-width': 1.6, 'stroke-dasharray': '4 4', opacity: 0.75 }));
+            svg.appendChild(svgEl('path', { d: pathOf(state.gConservative, 'nominal'), fill: 'none', stroke: '#8b5cf6', 'stroke-width': 1.6, 'stroke-dasharray': '4 4', opacity: 0.75 }));
+          }
+          if (showInf) {
+            svg.appendChild(svgEl('path', { d: pathOf(data, 'costEquiv'), fill: 'none', stroke: '#f43f5e', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
+          }
+          svg.appendChild(svgEl('path', { d: pathOf(data, 'invested'), fill: 'none', stroke: '#64748b', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }));
+          svg.appendChild(svgEl('path', { d: pathOf(data, 'postTaxNominal'), fill: 'none', stroke: '#d97706', 'stroke-width': 2.0 }));
+          svg.appendChild(svgEl('path', { d: pathOf(data, 'realValue'), fill: 'none', stroke: '#10b981', 'stroke-width': 2.4 }));
+          svg.appendChild(svgEl('path', { d: pathOf(data, 'nominal'), fill: 'none', stroke: '#4f46e5', 'stroke-width': 2.6 }));
+
+          attachHover(svg, el.gChartTooltip, data, width, pad, plotW, plotH, false, function (d) {
+            return [
+              { c: '#4f46e5', l: 'Nominal Value', v: fmt(d.nominal) },
+              { c: '#d97706', l: 'Post-Tax Value', v: fmt(d.postTaxNominal) },
+              { c: '#10b981', l: "Real Value (Today's)", v: fmt(d.realValue) },
+              { c: '#64748b', l: 'Total Invested', v: fmt(d.invested) },
+              { c: '#f43f5e', l: 'Inflation Cost Equiv.', v: fmt(d.costEquiv) }
+            ];
+          });
+        } else {
+          el.gChartTitle.textContent = 'Invested Capital vs. Net Gains';
+          el.gChartLegend.innerHTML =
+            '<span class="legend-item"><span class="legend-swatch box" style="background:#6366f1"></span>Total Invested</span>' +
+            '<span class="legend-item"><span class="legend-swatch box" style="background:#a78bfa"></span>Net Gains (Post-Fee)</span>' +
+            '<span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span>Real Value</span>';
+
+          let maxVal = 0;
+          data.forEach(function (d) { maxVal = Math.max(maxVal, d.nominal, d.invested); });
+          const yMax = maxVal > 0 ? maxVal * 1.08 : 100;
+          drawAxes(svg, data, yMax, pad, plotW, plotH, gridColor, axisColor, true);
+
+          const n = data.length;
+          const slotW = plotW / n;
+          const barW = Math.max(4, Math.min(26, slotW * 0.68));
+          const base = pad.top + plotH;
+
+          data.forEach(function (d, i) {
+            const cx = pad.left + (i + 0.5) * slotW;
+            const invH = (d.invested / yMax) * plotH;
+            const gainH = (Math.max(0, d.gain) / yMax) * plotH;
+            svg.appendChild(svgEl('rect', { x: cx - barW / 2, y: base - invH, width: barW, height: Math.max(0, invH), fill: '#6366f1', rx: 2 }));
+            svg.appendChild(svgEl('rect', { x: cx - barW / 2, y: base - invH - gainH, width: barW, height: Math.max(0, gainH), fill: '#a78bfa', rx: 2 }));
+          });
+
+          const realLine = data.map(function (d, i) {
+            const cx = pad.left + (i + 0.5) * slotW;
+            const y = base - (d.realValue / yMax) * plotH;
+            return (i === 0 ? 'M' : 'L') + cx.toFixed(1) + ',' + y.toFixed(1);
+          }).join(' ');
+          svg.appendChild(svgEl('path', { d: realLine, fill: 'none', stroke: '#10b981', 'stroke-width': 2.5 }));
+
+          attachHover(svg, el.gChartTooltip, data, width, pad, plotW, plotH, true, function (d) {
+            return [
+              { c: '#6366f1', l: 'Total Invested', v: fmt(d.invested) },
+              { c: '#a78bfa', l: 'Net Gains', v: fmt(d.gain) },
+              { c: '#10b981', l: "Real Value (Today's)", v: fmt(d.realValue) }
+            ];
+          });
+        }
+      }
+
+      function drawAxes(svg, data, yMax, pad, plotW, plotH, gridColor, axisColor, isBar) {
+        const ticks = 4;
+        for (let i = 0; i <= ticks; i++) {
+          const val = (yMax / ticks) * i;
+          const y = pad.top + plotH - (plotH * i) / ticks;
+          svg.appendChild(svgEl('line', { x1: pad.left, x2: pad.left + plotW, y1: y, y2: y, stroke: gridColor, 'stroke-width': 1 }));
+          const t = svgEl('text', { x: pad.left - 8, y: y + 4, 'text-anchor': 'end', fill: axisColor, 'font-size': '11', 'font-family': 'inherit' });
+          t.textContent = fmt(val, true);
+          svg.appendChild(t);
+        }
+        const n = data.length;
+        const maxL = Math.min(n, Math.max(4, Math.floor(plotW / 58)));
+        const step = Math.max(1, Math.ceil(n / maxL));
+        data.forEach(function (d, i) {
+          if (i % step !== 0 && i !== n - 1) return;
+          const x = isBar ? pad.left + ((i + 0.5) * plotW) / n : (n === 1 ? pad.left + plotW / 2 : pad.left + (i * plotW) / (n - 1));
+          const t = svgEl('text', { x: x, y: pad.top + plotH + 20, 'text-anchor': 'middle', fill: axisColor, 'font-size': '11', 'font-family': 'inherit' });
+          t.textContent = 'Yr ' + d.year;
+          svg.appendChild(t);
+        });
+      }
+
+      function attachHover(svg, tip, data, width, pad, plotW, plotH, isBar, rowsFn) {
+        const guide = svgEl('line', { x1: 0, x2: 0, y1: pad.top, y2: pad.top + plotH, stroke: '#94a3b8', 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden' });
+        svg.appendChild(guide);
+        const overlay = svgEl('rect', { x: pad.left, y: pad.top, width: plotW, height: plotH, fill: 'transparent', cursor: 'crosshair' });
+        svg.appendChild(overlay);
+        const n = data.length;
+
+        function move(clientX) {
+          const box = svg.getBoundingClientRect();
+          const relX = Math.max(0, Math.min(plotW, clientX - box.left - pad.left));
+          const idx = isBar ? Math.min(n - 1, Math.floor((relX / plotW) * n)) : (n === 1 ? 0 : Math.round((relX / plotW) * (n - 1)));
+          const cx = isBar ? pad.left + ((idx + 0.5) * plotW) / n : (n === 1 ? pad.left + plotW / 2 : pad.left + (idx * plotW) / (n - 1));
+          const d = data[idx];
+          guide.setAttribute('x1', cx); guide.setAttribute('x2', cx); guide.setAttribute('visibility', 'visible');
+
+          const rows = rowsFn(d);
+          tip.innerHTML = '<div class="tooltip-title"><span>Year ' + d.year + '</span>' +
+            (d.infFactor ? '<span style="color:var(--amber)">' + d.infFactor.toFixed(2) + '× CPI</span>' : '') + '</div>' +
+            rows.map(function (r) {
+              return '<div class="tooltip-row"><span class="tooltip-label"><span class="tooltip-dot" style="background:' + r.c + '"></span>' + r.l + '</span><strong>' + r.v + '</strong></div>';
+            }).join('');
+
+          let left = cx;
+          if (left < 115) left = 115;
+          if (left > width - 115) left = width - 115;
+          tip.style.left = left + 'px';
+          tip.style.top = '12px';
+          tip.classList.add('visible');
+        }
+        function hide() { guide.setAttribute('visibility', 'hidden'); tip.classList.remove('visible'); }
+
+        overlay.addEventListener('mousemove', function (e) { move(e.clientX); });
+        overlay.addEventListener('mouseleave', hide);
+        overlay.addEventListener('touchstart', function (e) { if (e.touches[0]) move(e.touches[0].clientX); }, { passive: true });
+        overlay.addEventListener('touchmove', function (e) { if (e.touches[0]) move(e.touches[0].clientX); }, { passive: true });
+        overlay.addEventListener('touchend', hide);
+      }
+
+      /* -------------------------------------------------------------------
+         SCENARIO A / B COMPARISON
+         ------------------------------------------------------------------- */
+      function renderScenarioCompare() {
+        const a = state.scenarioA, b = state.scenarioB;
+        if (!a && !b) {
+          el.scenarioCompareCard.style.display = 'none';
+          el.clearScenariosBtn.style.display = 'none';
+          return;
+        }
+        el.scenarioCompareCard.style.display = 'block';
+        el.clearScenariosBtn.style.display = 'inline-flex';
+
+        const diffCell = function (valA, valB, isMoney) {
+          if (!a || !b) return '<td class="text-right">—</td>';
+          const d = valB - valA;
+          const cls = d > 0 ? 'text-emerald' : (d < 0 ? 'text-rose' : '');
+          return '<td class="text-right ' + cls + '">' + (d > 0 ? '+' : '') + (isMoney ? fmt(d) : d.toFixed(1) + '%') + '</td>';
+        };
+
+        const row = function (label, aVal, bVal, isMoney) {
+          return '<tr><td class="font-bold">' + label + '</td>' +
+            '<td class="text-right">' + (a ? (isMoney ? fmt(aVal) : aVal) : '—') + '</td>' +
+            '<td class="text-right">' + (b ? (isMoney ? fmt(bVal) : bVal) : '—') + '</td>' +
+            (typeof aVal === 'number' && typeof bVal === 'number' ? diffCell(aVal, bVal, isMoney) : '<td class="text-right">—</td>') +
+          '</tr>';
+        };
+
+        el.scenarioCompareTable.innerHTML =
+          '<thead><tr><th>Metric</th><th class="text-right">Scenario A</th><th class="text-right">Scenario B</th><th class="text-right">Diff (B − A)</th></tr></thead><tbody>' +
+          row('Monthly SIP', a ? a.params.monthly : 0, b ? b.params.monthly : 0, true) +
+          row('Return / Inflation', a ? (a.params.rate + '% / ' + a.params.inflation + '%') : '', b ? (b.params.rate + '% / ' + b.params.inflation + '%') : '', false) +
+          row('Total Invested', a ? a.last.invested : 0, b ? b.last.invested : 0, true) +
+          row('Nominal Value', a ? a.last.nominal : 0, b ? b.last.nominal : 0, true) +
+          row('Post-Tax Nominal', a ? a.last.postTaxNominal : 0, b ? b.last.postTaxNominal : 0, true) +
+          row('Real Value (Today\'s)', a ? a.last.realValue : 0, b ? b.last.realValue : 0, true) +
+          '</tbody>';
+      }
+
+      /* -------------------------------------------------------------------
+         TAB 2: GOAL-SEEK (REVERSE CALCULATOR)
+         ------------------------------------------------------------------- */
+      function calculateGoalSeek() {
+        const targetToday = Math.max(0, num(el.gsTargetInput));
+        const years = Math.max(1, Math.min(50, Math.round(num(el.gsYearsInput, 15))));
+        const initial = Math.max(0, num(el.gsInitialInput));
+        const rate = Math.max(0, num(el.gsRateInput)) / 100;
+        const inf = Math.max(0, num(el.gsInflationInput)) / 100;
+        const stepUp = Math.max(0, num(el.gsStepUpInput)) / 100;
+
+        const infFactor = Math.pow(1 + inf, years);
+        const nominalTarget = targetToday * infFactor;
+        const mRate = rate === 0 ? 0 : Math.pow(1 + rate, 1 / 12) - 1;
+
+        const initialFuture = initial * Math.pow(1 + rate, years);
+        const shortfall = Math.max(0, nominalTarget - initialFuture);
+
+        // Future value of a 1-unit starting monthly SIP with annual step-up
+        let fvPerUnit = 0;
+        let totalUnitsPaid = 0;
+        for (let y = 1; y <= years; y++) {
+          const draw = Math.pow(1 + stepUp, y - 1);
+          for (let m = 1; m <= 12; m++) {
+            fvPerUnit += draw;
+            totalUnitsPaid += draw;
+            if (mRate > 0) fvPerUnit *= (1 + mRate);
+          }
+        }
+
+        const reqMonthly = (shortfall <= 0 || fvPerUnit <= 0) ? 0 : shortfall / fvPerUnit;
+        const totalInvested = initial + reqMonthly * totalUnitsPaid;
+
+        el.gsKpiSip.textContent = fmt(reqMonthly);
+        el.gsKpiSipSub.textContent = 'Starting SIP (step-up ' + num(el.gsStepUpInput) + '%/yr)';
+        el.gsKpiNominalTarget.textContent = fmt(nominalTarget);
+        el.gsKpiInflationMult.textContent = 'Inflation factor: ' + infFactor.toFixed(2) + '×';
+        el.gsKpiTotalInvested.textContent = fmt(totalInvested);
+        el.gsKpiInitialFuture.textContent = 'Initial grows to: ' + fmt(initialFuture);
+
+        el.gsSummaryBox.innerHTML = reqMonthly === 0
+          ? '<strong>Goal already covered!</strong> Your initial investment of <strong>' + fmt(initial) + '</strong> alone is projected to grow to <strong>' + fmt(initialFuture) + '</strong>, exceeding the inflation-adjusted target of <strong>' + fmt(nominalTarget) + '</strong>.'
+          : 'To achieve <strong>' + fmt(targetToday) + '</strong> in today\'s purchasing power after <strong>' + years + ' years</strong> (which equals <strong>' + fmt(nominalTarget) + '</strong> nominally at ' + num(el.gsInflationInput) + '% inflation), start a monthly SIP of <strong>' + fmt(reqMonthly) + '</strong> increasing by ' + num(el.gsStepUpInput) + '% annually.';
+        saveLocal();
+      }
+
+      /* -------------------------------------------------------------------
+         TAB 3: SWP / WITHDRAWAL (DECUMULATION)
+         ------------------------------------------------------------------- */
+      function calculateSwp() {
+        const startCorpus = Math.max(0, num(el.swpCorpusInput));
+        const baseWithdraw = Math.max(0, num(el.swpWithdrawInput));
+        const inf = Math.max(0, num(el.swpInflationInput)) / 100;
+        const ret = Math.max(0, num(el.swpReturnInput)) / 100;
+        const taxRate = Math.max(0, Math.min(99, num(el.swpTaxInput))) / 100;
+        const mRet = ret === 0 ? 0 : Math.pow(1 + ret, 1 / 12) - 1;
+
+        let balance = startCorpus;
+        let totalNetWithdrawn = 0;
+        let totalGrossWithdrawn = 0;
+        let yearsLasted = 0;
+        const rows = [];
+
+        for (let y = 1; y <= 40; y++) {
+          const monthlyNet = baseWithdraw * Math.pow(1 + inf, y - 1);
+          const monthlyGross = taxRate >= 1 ? monthlyNet : monthlyNet / (1 - taxRate);
+          let yrReturn = 0, yrGross = 0;
+          let depleted = false;
+
+          for (let m = 1; m <= 12; m++) {
+            const gain = balance * mRet;
+            balance += gain;
+            yrReturn += gain;
+            if (balance <= monthlyGross) {
+              yrGross += balance;
+              totalGrossWithdrawn += balance;
+              totalNetWithdrawn += balance * (1 - taxRate);
+              balance = 0;
+              depleted = true;
+              break;
+            } else {
+              balance -= monthlyGross;
+              yrGross += monthlyGross;
+              totalGrossWithdrawn += monthlyGross;
+              totalNetWithdrawn += monthlyNet;
+            }
+          }
+          yearsLasted = y;
+          rows.push({ year: y, monthlyNet, annualGross: yrGross, yrReturn, endBalance: balance });
+          if (depleted) break;
+        }
+
+        state.swpSchedule = rows;
+        const last = rows[rows.length - 1] || { endBalance: 0 };
+        const survived = last.endBalance > 0 && rows.length === 40;
+
+        el.swpKpiYears.textContent = survived ? '40+ Years' : yearsLasted + ' Years';
+        el.swpKpiStatus.textContent = survived ? 'Corpus lasts beyond 40 years' : 'Corpus depleted in Year ' + yearsLasted;
+        el.swpKpiEnd.textContent = fmt(last.endBalance);
+        el.swpKpiTotalWithdrawn.textContent = fmt(totalNetWithdrawn);
+        el.swpKpiGrossSub.textContent = 'Gross incl. tax: ' + fmt(totalGrossWithdrawn);
+
+        el.swpScheduleBody.innerHTML = rows.map(function (r) {
+          return '<tr><td class="font-bold">Year ' + r.year + '</td>' +
+            '<td class="text-right">' + fmt(r.monthlyNet) + '</td>' +
+            '<td class="text-right text-amber">' + fmt(r.annualGross) + '</td>' +
+            '<td class="text-right text-emerald">+' + fmt(r.yrReturn) + '</td>' +
+            '<td class="text-right font-bold ' + (r.endBalance === 0 ? 'text-rose' : '') + '">' + fmt(r.endBalance) + '</td></tr>';
+        }).join('');
+
+        renderSwpChart();
+        saveLocal();
+      }
+
+      function renderSwpChart() {
+        const data = state.swpSchedule;
+        if (!data || !data.length) return;
+        const svg = el.swpChartSvg;
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        const rect = el.swpChartStage.getBoundingClientRect();
+        const width = Math.max(300, Math.floor(rect.width) || 640);
+        const height = Math.max(240, Math.floor(rect.height) || 310);
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+
+        const pad = { top: 18, right: 18, bottom: 32, left: 68 };
+        const plotW = Math.max(10, width - pad.left - pad.right);
+        const plotH = Math.max(10, height - pad.top - pad.bottom);
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+        const axisColor = isDark ? '#94a3b8' : '#64748b';
+
+        let maxVal = num(el.swpCorpusInput);
+        data.forEach(function (d) { maxVal = Math.max(maxVal, d.endBalance); });
+        const yMax = maxVal > 0 ? maxVal * 1.08 : 100;
+        drawAxes(svg, data, yMax, pad, plotW, plotH, gridColor, axisColor, false);
+
+        const n = data.length;
+        const xP = function (i) { return n === 1 ? pad.left + plotW / 2 : pad.left + (i * plotW) / (n - 1); };
+        const yP = function (v) { return pad.top + plotH - (v / yMax) * plotH; };
+        const line = data.map(function (d, i) { return (i === 0 ? 'M' : 'L') + xP(i).toFixed(1) + ',' + yP(d.endBalance).toFixed(1); }).join(' ');
+        const base = pad.top + plotH;
+
+        svg.appendChild(svgEl('path', { d: line + ' L' + xP(n - 1).toFixed(1) + ',' + base + ' L' + xP(0).toFixed(1) + ',' + base + ' Z', fill: 'rgba(16,185,129,0.12)' }));
+        svg.appendChild(svgEl('path', { d: line, fill: 'none', stroke: '#10b981', 'stroke-width': 2.6 }));
+
+        attachHover(svg, el.swpChartTooltip, data, width, pad, plotW, plotH, false, function (d) {
+          return [
+            { c: '#10b981', l: 'Remaining Balance', v: fmt(d.endBalance) },
+            { c: '#f59e0b', l: 'Annual Gross Draw', v: fmt(d.annualGross) },
+            { c: '#6366f1', l: 'Monthly Net Draw', v: fmt(d.monthlyNet) }
+          ];
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         CSV EXPORT & BINDINGS
+         ------------------------------------------------------------------- */
+      function exportCsv() {
+        const cur = getCur().code;
+        let csv = '', filename = 'finance_planner.csv';
+        if (state.activeTab === 'swp') {
+          filename = 'swp_schedule_' + cur + '.csv';
+          csv = ['Year,Monthly Net Draw,Annual Gross Draw,Investment Return,Ending Balance']
+            .concat(state.swpSchedule.map(function (r) {
+              return [r.year, Math.round(r.monthlyNet), Math.round(r.annualGross), Math.round(r.yrReturn), Math.round(r.endBalance)].join(',');
+            })).join('\n');
+        } else {
+          filename = 'growth_schedule_' + cur + '.csv';
+          csv = ['Year,Annual SIP,Total Invested,Nominal Post-Fee,Fee Drag,Inflation Factor,Real Value Today,Real Net Gain']
+            .concat(state.gSchedule.map(function (r) {
+              return [r.year, Math.round(r.annualSip), Math.round(r.invested), Math.round(r.nominal), Math.round(r.feeDrag), r.infFactor.toFixed(4), Math.round(r.realValue), Math.round(r.realNetGain)].join(',');
+            })).join('\n');
+        }
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast('Exported ' + filename);
+      }
+
+      function bindPair(inp, sld, cb) {
+        inp.addEventListener('input', function () {
+          const v = parseFloat(inp.value);
+          if (Number.isFinite(v) && sld) {
+            sld.value = Math.max(parseFloat(sld.min), Math.min(parseFloat(sld.max), v));
+          }
+          cb();
+        });
+        if (sld) {
+          sld.addEventListener('input', function () { inp.value = sld.value; cb(); });
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         INITIALIZATION
+         ------------------------------------------------------------------- */
+      document.addEventListener('DOMContentLoaded', function () {
+        cacheDOM();
+        loadInitialState();
+
+        // Tab switching
+        document.querySelectorAll('.mode-tab').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const target = btn.getAttribute('data-tab');
+            state.activeTab = target;
+            document.querySelectorAll('.mode-tab').forEach(function (b) {
+              const active = b === btn;
+              b.classList.toggle('active', active);
+              b.setAttribute('aria-selected', String(active));
+            });
+            document.querySelectorAll('.tab-panel').forEach(function (p) {
+              p.classList.toggle('active', p.id === 'tab-' + target);
+            });
+            if (target === 'growth') renderGrowthChart();
+            if (target === 'swp') renderSwpChart();
+          });
+        });
+
+        // Growth Planner Bindings
+        bindPair(el.gInitialInput, el.gInitialSlider, calculateGrowth);
+        bindPair(el.gMonthlyInput, el.gMonthlySlider, calculateGrowth);
+        bindPair(el.gStepUpInput, el.gStepUpSlider, calculateGrowth);
+        bindPair(el.gRateInput, el.gRateSlider, calculateGrowth);
+        bindPair(el.gYearsInput, el.gYearsSlider, calculateGrowth);
+        bindPair(el.gInflationInput, el.gInflationSlider, calculateGrowth);
+        bindPair(el.gFeeInput, el.gFeeSlider, calculateGrowth);
+        bindPair(el.gTaxInput, el.gTaxSlider, calculateGrowth);
+        el.gExemptionInput.addEventListener('input', calculateGrowth);
+        el.gFreqSelect.addEventListener('change', calculateGrowth);
+        el.chkScenarios.addEventListener('change', function () { renderGrowthChart(); saveLocal(); });
+        el.chkInfCost.addEventListener('change', function () { renderGrowthChart(); saveLocal(); });
+
+        el.gBtnLine.addEventListener('click', function () {
+          state.gChartMode = 'line';
+          el.gBtnLine.classList.add('active'); el.gBtnBar.classList.remove('active');
+          renderGrowthChart();
+        });
+        el.gBtnBar.addEventListener('click', function () {
+          state.gChartMode = 'bar';
+          el.gBtnBar.classList.add('active'); el.gBtnLine.classList.remove('active');
+          renderGrowthChart();
+        });
+
+        el.gTableToggle.addEventListener('click', function () {
+          state.gTableCollapsed = !state.gTableCollapsed;
+          el.gTableScroll.classList.toggle('collapsed', state.gTableCollapsed);
+          el.gTableToggleLbl.textContent = state.gTableCollapsed ? 'Expand ▼' : 'Collapse ▲';
+        });
+
+        // Scenarios A/B
+        el.saveScenarioABtn.addEventListener('click', function () {
+          state.scenarioA = JSON.parse(JSON.stringify(state.gSummary));
+          renderScenarioCompare();
+          toast('Saved current plan as Scenario A');
+        });
+        el.saveScenarioBBtn.addEventListener('click', function () {
+          state.scenarioB = JSON.parse(JSON.stringify(state.gSummary));
+          renderScenarioCompare();
+          toast('Saved current plan as Scenario B');
+        });
+        el.clearScenariosBtn.addEventListener('click', function () {
+          state.scenarioA = null; state.scenarioB = null;
+          renderScenarioCompare();
+          toast('Cleared saved scenarios');
+        });
+
+        function syncCorpusToSwp() {
+          if (!state.gSummary) return;
+          const val = Math.round(state.gSummary.last.realValue);
+          el.swpCorpusInput.value = val;
+          el.swpCorpusSlider.value = Math.min(parseFloat(el.swpCorpusSlider.max), val);
+          calculateSwp();
+          toast('Synced Real Corpus (' + fmt(val) + ') to SWP');
+        }
+        el.swpPullBtn.addEventListener('click', syncCorpusToSwp);
+        el.sendToSwpBtn.addEventListener('click', function () {
+          syncCorpusToSwp();
+          document.querySelector('.mode-tab[data-tab="swp"]').click();
+        });
+
+        // Goal-Seek Bindings
+        bindPair(el.gsTargetInput, el.gsTargetSlider, calculateGoalSeek);
+        bindPair(el.gsYearsInput, el.gsYearsSlider, calculateGoalSeek);
+        bindPair(el.gsInitialInput, el.gsInitialSlider, calculateGoalSeek);
+        bindPair(el.gsRateInput, el.gsRateSlider, calculateGoalSeek);
+        bindPair(el.gsInflationInput, el.gsInflationSlider, calculateGoalSeek);
+        bindPair(el.gsStepUpInput, el.gsStepUpSlider, calculateGoalSeek);
+
+        // SWP Bindings
+        bindPair(el.swpCorpusInput, el.swpCorpusSlider, calculateSwp);
+        bindPair(el.swpWithdrawInput, el.swpWithdrawSlider, calculateSwp);
+        bindPair(el.swpInflationInput, el.swpInflationSlider, calculateSwp);
+        bindPair(el.swpReturnInput, el.swpReturnSlider, calculateSwp);
+        bindPair(el.swpTaxInput, el.swpTaxSlider, calculateSwp);
+
+        // Global Header Actions
+        el.currencySelect.addEventListener('change', function () {
+          updateCurrencySymbols();
+          calculateGrowth(); calculateGoalSeek(); calculateSwp(); renderScenarioCompare();
+        });
+        el.copyLinkBtn.addEventListener('click', copyShareLink);
+        el.exportCsvBtn.addEventListener('click', exportCsv);
+        el.printBtn.addEventListener('click', function () { window.print(); });
+        el.themeToggle.addEventListener('click', function () {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          el.themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+          renderGrowthChart(); renderSwpChart(); saveLocal();
+        });
+        el.resetBtn.addEventListener('click', function () {
+          applyConfig(DEFAULTS);
+          try { localStorage.removeItem(STORAGE_KEY); window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
+          calculateGrowth(); calculateGoalSeek(); calculateSwp();
+          toast('Reset all tabs to defaults');
+        });
+
+        let rTimer = null;
+        window.addEventListener('resize', function () {
+          clearTimeout(rTimer);
+          rTimer = setTimeout(function () {
+            if (state.activeTab === 'growth') renderGrowthChart();
+            if (state.activeTab === 'swp') renderSwpChart();
+          }, 100);
+        });
+
+        updateCurrencySymbols();
+        calculateGrowth();
+        calculateGoalSeek();
+        calculateSwp();
+      });
+    })();
+  </script>
+</body>
+</html>
