@@ -774,6 +774,7 @@
   </h1>
   <div class="toolbar-actions">
     <span class="save-status" id="saveStatus">Saved to LocalStorage</span>
+    <button class="btn" id="exportCsvBtn" title="Download the year-by-year plan as a CSV file">Export CSV</button>
     <button class="btn" id="resetLayoutBtn">Reset Positions</button>
     <button class="btn" id="resetAllBtn">Reset All Defaults</button>
   </div>
@@ -2142,6 +2143,78 @@
   document.getElementById('manualOverride').addEventListener('change', (e) => {
     state.manualOverride = e.target.checked;
     recalculateAll(true);
+  });
+
+  function csvCell(value) {
+    const s = String(value);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function csvNum(n) {
+    const v = Number(n);
+    if (!isFinite(v)) return '0.00';
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+
+  // One row per year. Totals match the forecast and the fund growth table.
+  function buildCsv() {
+    const assets = state.assets;
+    const totalWeight = assets.reduce((s, a) => s + a.alloc, 0);
+    const weights = assets.map(a => totalWeight > 0 ? Math.max(0, a.alloc) / totalWeight : 0);
+    const byYear = simulateByFund();
+
+    const header = [
+      'Year',
+      'Monthly SIP (INR)',
+      'Invested This Year (INR)',
+      'Total Invested Till Year End (INR)'
+    ];
+    assets.forEach(a => {
+      const ret = Number(a.expectedReturn) || 0;
+      header.push(a.name + ' (Expected Return ' + ret + '%) - Allocation %');
+      header.push(a.name + ' - Invested This Year (INR)');
+      header.push(a.name + ' - Value at Year End (INR)');
+    });
+    header.push('Total Portfolio Value at Year End (INR)');
+
+    const lines = [header.map(csvCell).join(',')];
+
+    const start = Math.max(0, Number(state.currentCorpus) || 0);
+    const row0 = ['Year 0', '', '0.00', csvNum(start)];
+    assets.forEach((a, i) => {
+      row0.push((weights[i] * 100).toFixed(2), '0.00', csvNum(start * weights[i]));
+    });
+    row0.push(csvNum(start));
+    lines.push(row0.join(','));
+
+    let cumInvested = start;
+    byYear.forEach(r => {
+      const sip = yearMonthlySip(r.year);
+      const annual = sip * 12;
+      cumInvested += annual;
+      const cells = ['Year ' + r.year, csvNum(sip), csvNum(annual), csvNum(cumInvested)];
+      assets.forEach((a, i) => {
+        cells.push((weights[i] * 100).toFixed(2), csvNum(annual * weights[i]), csvNum(r.funds[i]));
+      });
+      cells.push(csvNum(r.total));
+      lines.push(cells.map(csvCell).join(','));
+    });
+
+    return lines.join('\r\n');
+  }
+
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const csv = buildCsv();
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'nodeflow-yearly-plan.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   document.getElementById('resetLayoutBtn').addEventListener('click', () => {
