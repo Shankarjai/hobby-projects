@@ -340,6 +340,49 @@
     background: rgba(255, 255, 255, 0.08);
   }
 
+  .asset-top-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lock-btn {
+    background: transparent;
+    border: 1px solid var(--node-border);
+    color: var(--text-muted);
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lock-btn:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  .lock-btn.locked {
+    border-color: var(--accent-amber);
+    color: var(--accent-amber);
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .asset-card.locked {
+    background: rgba(15, 23, 42, 0.35);
+  }
+
+  .asset-card.locked input[type="range"],
+  .asset-card.locked input[type="number"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .asset-controls {
     display: flex;
     align-items: center;
@@ -993,10 +1036,10 @@
     manualOverride: false,
     investOverrides: [],
     assets: [
-      { id: 'midcap', name: 'Mid Cap Fund', expectedReturn: 15.0, alloc: 25, color: '#ef4444' },
-      { id: 'corpbond', name: 'Corp Bond Fund', expectedReturn: 8.5, alloc: 25, color: '#10b981' },
-      { id: 'arbitrage', name: 'Arbitrage Fund', expectedReturn: 7.2, alloc: 25, color: '#38bdf8' },
-      { id: 'fd', name: 'Fixed Deposit', expectedReturn: 6.5, alloc: 25, color: '#f59e0b' }
+      { id: 'midcap', name: 'Mid Cap Fund', expectedReturn: 15.0, alloc: 25, color: '#ef4444', locked: false },
+      { id: 'corpbond', name: 'Corp Bond Fund', expectedReturn: 8.5, alloc: 25, color: '#10b981', locked: false },
+      { id: 'arbitrage', name: 'Arbitrage Fund', expectedReturn: 7.2, alloc: 25, color: '#38bdf8', locked: false },
+      { id: 'fd', name: 'Fixed Deposit', expectedReturn: 6.5, alloc: 25, color: '#f59e0b', locked: false }
     ],
     positions: {
       'node-salary': { left: 40, top: 45 },
@@ -1031,6 +1074,8 @@
         ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
         ...parsed,
         investOverrides: Array.isArray(parsed.investOverrides) ? parsed.investOverrides : [],
+        assets: (Array.isArray(parsed.assets) ? parsed.assets : JSON.parse(JSON.stringify(DEFAULT_STATE.assets)))
+          .map(a => ({ ...a, locked: !!a.locked })),
         positions: { ...DEFAULT_STATE.positions, ...(parsed.positions || {}) }
       };
     } catch (e) {
@@ -1335,17 +1380,20 @@
 
     state.assets.forEach((asset, idx) => {
       const card = document.createElement('div');
-      card.className = 'asset-card';
+      card.className = 'asset-card' + (asset.locked ? ' locked' : '');
       card.style.borderLeftColor = asset.color;
 
       card.innerHTML = `
         <div class="asset-top">
           <span class="asset-name">${asset.name}</span>
-          <span class="asset-alloc-badge" style="color:${asset.color}">${asset.alloc.toFixed(1)}%</span>
+          <span class="asset-top-right">
+            <button type="button" class="lock-btn${asset.locked ? ' locked' : ''}" data-asset-lock="${idx}" title="${asset.locked ? 'Unlock this fund' : 'Lock this fund at ' + asset.alloc.toFixed(1) + '%'}" aria-label="Lock or unlock ${asset.name}">${asset.locked ? '&#128274;' : '&#128275;'}</button>
+            <span class="asset-alloc-badge" style="color:${asset.color}">${asset.alloc.toFixed(1)}%</span>
+          </span>
         </div>
         <div class="asset-alloc-row">
-          <input type="range" data-asset-slider="${idx}" min="0" max="100" step="1" value="${asset.alloc}" title="Drag to change allocation" />
-          <input type="number" data-asset-alloc="${idx}" min="0" max="100" step="1" value="${asset.alloc}" />
+          <input type="range" data-asset-slider="${idx}" min="0" max="100" step="1" value="${asset.alloc}" title="Drag to change allocation"${asset.locked ? ' disabled' : ''} />
+          <input type="number" data-asset-alloc="${idx}" min="0" max="100" step="1" value="${asset.alloc}"${asset.locked ? ' disabled' : ''} />
           <span>%</span>
         </div>
         <div class="asset-controls">
@@ -1354,6 +1402,12 @@
         </div>
       `;
       container.appendChild(card);
+    });
+
+    container.querySelectorAll('button[data-asset-lock]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggleAssetLock(Number(btn.dataset.assetLock));
+      });
     });
 
     container.querySelectorAll('input[data-asset-ret]').forEach(inp => {
@@ -1386,6 +1440,7 @@
 
   // Any manual change to the allocation turns on manual mode.
   function setManualAlloc(idx, value) {
+    if (state.assets[idx].locked) return;
     applyAllocKeepingTotal(idx, value);
     if (!state.manualOverride) {
       state.manualOverride = true;
@@ -1394,42 +1449,68 @@
     recalculateAll(false);
   }
 
-  // Set one fund's allocation. The rest goes to the other funds in proportion
-  // to their expected return, so the mix stays spread out and gives more to
-  // the funds that earn more. The total is always 100%. Math is in tenths of
-  // a percent to avoid rounding drift. If all other funds have 0 return, they
-  // split the rest equally.
+  // Lock keeps a fund at its current ratio. A lock is a manual rule, so it
+  // turns on manual mode.
+  function toggleAssetLock(idx) {
+    const asset = state.assets[idx];
+    if (!asset) return;
+    asset.locked = !asset.locked;
+    if (asset.locked && !state.manualOverride) {
+      state.manualOverride = true;
+      document.getElementById('manualOverride').checked = true;
+    }
+    recalculateAll(true);
+  }
+
+  // Set one fund's allocation. Locked funds keep their ratio. The rest of the
+  // 100% goes to the unlocked funds in proportion to their expected return,
+  // so the mix stays spread out and gives more to the funds that earn more.
+  // Math is in tenths of a percent to avoid rounding drift. If all unlocked
+  // funds have 0 return, they split the rest equally. If no other fund is
+  // unlocked, this fund takes all that is left.
   function applyAllocKeepingTotal(idx, value) {
     const assets = state.assets;
-    const others = assets.map((_, i) => i).filter(i => i !== idx);
-    const clamped = Math.max(0, Math.min(100, value));
+    const target = assets[idx];
+    if (!target || target.locked) return;
+
+    let lockedUnits = 0;
+    assets.forEach((a, i) => {
+      if (i !== idx && a.locked) lockedUnits += Math.round(a.alloc * 10);
+    });
+
+    const available = 1000 - lockedUnits;
+    let targetUnits = Math.round(Math.max(0, Math.min(100, value)) * 10);
+    if (targetUnits > available) targetUnits = available;
+
+    const others = assets
+      .map((_, i) => i)
+      .filter(i => i !== idx && !assets[i].locked);
 
     if (others.length === 0) {
-      assets[idx].alloc = 100;
-      return;
+      targetUnits = available;
     }
 
-    const targetUnits = Math.round(clamped * 10);
-    const remaining = 1000 - targetUnits;
+    const remaining = available - targetUnits;
 
-    // Share the rest across the other funds by their expected return.
-    const rets = others.map(i => Math.max(0, assets[i].expectedReturn));
-    const retSum = rets.reduce((a, b) => a + b, 0);
-    const shares = retSum > 0 ? rets.map(r => r / retSum) : others.map(() => 1 / others.length);
+    if (others.length > 0) {
+      const rets = others.map(i => Math.max(0, assets[i].expectedReturn));
+      const retSum = rets.reduce((a, b) => a + b, 0);
+      const shares = retSum > 0 ? rets.map(r => r / retSum) : others.map(() => 1 / others.length);
 
-    const units = shares.map(s => Math.floor(remaining * s));
-    let leftover = remaining - units.reduce((a, b) => a + b, 0);
-    const order = others
-      .map((_, k) => k)
-      .sort((a, b) => (remaining * shares[b] - units[b]) - (remaining * shares[a] - units[a]));
-    for (let k = 0; leftover > 0; k++, leftover--) {
-      units[order[k % order.length]] += 1;
+      const units = shares.map(s => Math.floor(remaining * s));
+      let leftover = remaining - units.reduce((a, b) => a + b, 0);
+      const order = others
+        .map((_, k) => k)
+        .sort((a, b) => (remaining * shares[b] - units[b]) - (remaining * shares[a] - units[a]));
+      for (let k = 0; leftover > 0; k++, leftover--) {
+        units[order[k % order.length]] += 1;
+      }
+      others.forEach((i, k) => {
+        assets[i].alloc = units[k] / 10;
+      });
     }
 
-    assets[idx].alloc = targetUnits / 10;
-    others.forEach((i, k) => {
-      assets[i].alloc = units[k] / 10;
-    });
+    target.alloc = targetUnits / 10;
   }
 
   // Refresh the card inputs after a recalculation. Skip the field in use.
@@ -1473,12 +1554,24 @@
     if (state.manualOverride) {
       const sum = state.assets.reduce((s, a) => s + a.alloc, 0);
       if (Math.abs(sum - 100) > 0.1) {
-        // Keep old saved states usable: give the gap to the best fund.
-        const topIdx = state.assets.reduce(
-          (best, a, i, arr) => (a.expectedReturn > arr[best].expectedReturn ? i : best),
-          0
-        );
-        applyAllocKeepingTotal(topIdx, state.assets[topIdx].alloc);
+        // Keep old saved states usable: give the gap to the best unlocked fund.
+        const unlocked = state.assets.map((_, i) => i).filter(i => !state.assets[i].locked);
+        if (unlocked.length > 0) {
+          const topIdx = unlocked.reduce(
+            (best, i) => (state.assets[i].expectedReturn > state.assets[best].expectedReturn ? i : best),
+            unlocked[0]
+          );
+          applyAllocKeepingTotal(topIdx, state.assets[topIdx].alloc);
+        } else {
+          // Every fund is locked. Fix the total on the best fund, then lock it again.
+          const topIdx = state.assets.reduce(
+            (best, a, i, arr) => (a.expectedReturn > arr[best].expectedReturn ? i : best),
+            0
+          );
+          state.assets[topIdx].locked = false;
+          applyAllocKeepingTotal(topIdx, state.assets[topIdx].alloc);
+          state.assets[topIdx].locked = true;
+        }
         syncAssetControls();
       }
     }
